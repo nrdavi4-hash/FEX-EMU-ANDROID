@@ -1,0 +1,50 @@
+name: Build ARM64 Box64 runtime bundle
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'native/third_party/box64/**'
+      - 'scripts/**'
+      - '.github/workflows/box64-runtime.yml'
+      - 'docs/**'
+
+jobs:
+  build-arm64-runtime:
+    # Native ARM64 runner: Box64 must be built for Linux ARM64, not Android JNI.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - name: Checkout with pinned submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build gcc g++ git debootstrap proot
+      - name: Build Box64 ARM64
+        run: |
+          cmake -S native/third_party/box64 -B build-box64 -G Ninja \
+            -DARM64=ON -DARM_DYNAREC=ON -DBOX32=ON -DBAD_SIGNAL=ON \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-box64 --parallel 2
+          sudo cmake --install build-box64
+      - name: Prepare Debian ARM64 rootfs
+        run: |
+          sudo bash scripts/prepare-rootfs.sh
+          sudo cmake --install build-box64 --prefix /usr/local --component Unspecified -- DESTDIR=out/rootfs-arm64
+      - name: Bundle runtime
+        run: |
+          mkdir -p out
+          sudo cp -a /usr/local/bin/box64 out/rootfs-arm64/usr/local/bin/box64
+          sudo tar -C out -czf box64-arm64-rootfs.tar.gz rootfs-arm64
+          sha256sum box64-arm64-rootfs.tar.gz > box64-arm64-rootfs.tar.gz.sha256
+      - name: Upload runtime bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: box64-arm64-rootfs
+          path: |
+            box64-arm64-rootfs.tar.gz
+            box64-arm64-rootfs.tar.gz.sha256
+          retention-days: 7

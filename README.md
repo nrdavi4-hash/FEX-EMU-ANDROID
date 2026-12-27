@@ -2,26 +2,25 @@
 
 Android ARM64 launcher and integration workspace for x86-64 Linux user-space translation.
 
-> **Status: bootstrap / early integration.** This repository is not yet a working PC-game emulator. It does not currently launch x86-64 processes, include a configured Linux rootfs, integrate FEXCore, or provide Windows/Wine game support.
+> **Status: experimental integration scaffolding.** The repository contains scripts to prepare an ARM64 Debian rootfs and launch Box64 through PRoot, but no on-device execution has been validated yet. It is not a ready-to-play PC emulator.
 
-## Current structure
-- Android Java app and JNI diagnostics.
-- C++20 native layer.
-- Box64 and FEX pinned as Git submodules.
-- Basic ELF architecture inspection.
-- Initial Vulkan loader diagnostics.
-- Box64 Linux ARM64 build helper and runtime integration notes.
+## Components
+- Android Java/JNI diagnostics.
+- Box64 and FEX pinned as submodules.
+- ARM64 Box64 build helper.
+- ARM64 Debian rootfs preparation script.
+- PRoot launch scripts for Linux x86-64 and optional Wine x86-64 WOW64.
+- Vulkan host diagnostics; no guest graphics bridge yet.
 
-## Build the Android diagnostic APK
-Use Android SDK, NDK and CMake 3.22.1, then build the `:app` module in Android Studio/AndroidIDE. This builds the diagnostic shell only.
+## Build
+- Android APK: see `.github/workflows/android-build.yml`.
+- Box64: `bash scripts/init-submodules.sh`, then use an ARM64 Linux environment and `bash scripts/build-box64.sh`.
+- Rootfs: on an ARM64 Linux host, install debootstrap and run `bash scripts/prepare-rootfs.sh`.
 
-## Build Box64
-Run `bash scripts/init-submodules.sh`, then run `bash scripts/build-box64.sh` from an ARM64 Linux distribution with glibc (such as an ARM64 PRoot distro). The script is not intended for native Termux.
+## Run
+Install PRoot in Termux, place the extracted rootfs at `$HOME/fexemu/rootfs-arm64`, and install Box64 into that rootfs. Then use `scripts/run-linux-x64.sh` with a Linux x86-64 ELF path inside the rootfs.
 
-Read [docs/BOX64_RUNTIME.md](docs/BOX64_RUNTIME.md) before attempting runtime setup.
+For Wine, read [docs/WINE_SETUP.md](docs/WINE_SETUP.md). For Mali graphics limitations, read [docs/GRAPHICS_MALI.md](docs/GRAPHICS_MALI.md).
 
-## Mali GPU
-The Android device's vendor Vulkan driver is the starting point for Mali. Adreno Turnip drivers are not a Mali driver. Linux guest graphics still needs a separate, tested graphics bridge.
-
-## Honest compatibility status
-No game compatibility is claimed until a real x86-64 Linux test binary is launched successfully, followed by documented tests for each game and graphics path.
+## Important
+The Android app cannot simply load a glibc Linux Box64 executable as a JNI library. Process isolation, Android sandbox restrictions, rootfs permissions and graphics ABI bridging still need device-level engineering and tests.
