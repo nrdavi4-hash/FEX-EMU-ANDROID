@@ -4,8 +4,8 @@
 
 namespace FexManager {
 
-// Probes the packaged FEXCore shared library and its public context factory.
-// This is a capability check only; it does not create a guest context or execute code.
+// Detects a packaged FEXCore shared library. Detection is not execution.
+bool isLibraryAvailable();
 bool isApiAvailable();
 std::string status();
 
