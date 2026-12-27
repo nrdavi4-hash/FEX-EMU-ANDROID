@@ -32,6 +32,8 @@ public final class MainActivity extends Activity {
     private static final int ACCENT=Color.rgb(104,132,255);
     private final ArrayList<Game> games=new ArrayList<>();
     private LinearLayout root, gameRow;
+    private View libraryContent;
+    private boolean gameTestScreen=false;
     private TextView selectedInfo, runtimeInfo, orbisInfo, performanceInfo;
     private PerformanceHud performanceHud;
     private boolean performanceHudVisible=true;
@@ -67,7 +69,7 @@ public final class MainActivity extends Activity {
     private void buildUi(){
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(BG);
         root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20),dp(22),dp(20),dp(30)); scroll.addView(root); setContentView(scroll);
+        root.setPadding(dp(20),dp(22),dp(20),dp(30)); scroll.addView(root); libraryContent=scroll; setContentView(libraryContent);
         root.addView(text("FEX  /  ANDROID",12,ACCENT,true));
         root.addView(text("Game Space",30,TEXT,true),top(7));
         root.addView(text("Sua biblioteca de jogos em um só lugar",14,MUTED,false),top(2));
@@ -178,22 +180,57 @@ public final class MainActivity extends Activity {
     private void exportPkgMetadataAsync(Uri pkg,Uri folder){selectedInfo.setText("Exportando metadados PKG…");new Thread(()->{String result;try{result=PkgMetadataExporter.export(getContentResolver(),pkg,folder);}catch(Exception e){result="Falha na exportação: "+e.getMessage();}final String msg=result;runOnUiThread(()->selectedInfo.setText(msg));},"pkg-export").start();}
     private void inspectPfsAsync(Uri uri){selectedInfo.setText("Validando superbloco PFS…");new Thread(()->{String result;try{result=PfsSuperblockReader.inspect(getContentResolver(),uri);}catch(Exception e){result="PFS não validado: "+e.getMessage();}final String msg=result;runOnUiThread(()->selectedInfo.setText(msg));},"pfs-check").start();}
     private void launchGame(Game game){
-        selectedInfo.setText("GAME LAUNCHER\nPreparando: "+game.title+"…");
-        new Thread(()->{
-            String result;
-            try(ParcelFileDescriptor pfd=getContentResolver().openFileDescriptor(Uri.parse(game.uri),"r")){
-                if(pfd==null) throw new IllegalStateException("Não foi possível abrir o arquivo PKG.");
-                result=nativeLaunchGameFd(pfd.getFd());
-            }catch(Throwable e){
-                result="Falha ao iniciar o fluxo do launcher: "+e.getMessage();
-            }
-            final String report=result;
-            runOnUiThread(()->{
-                selectedInfo.setText("JOGO: "+game.title+"\n\n"+report);
-                Toast.makeText(this,report.startsWith("PREPARAÇÃO ELF CONCLUÍDA")?
-                    "ELF preparado; execução ainda indisponível.":"Launcher finalizou a análise. Veja o diagnóstico.",Toast.LENGTH_LONG).show();
-            });
-        },"fex-game-launcher").start();
+        showGameTestScreen(game);
+    }
+
+    private void showGameTestScreen(Game game){
+        gameTestScreen=true;
+        LinearLayout screen=new LinearLayout(this);
+        screen.setOrientation(LinearLayout.VERTICAL);
+        screen.setGravity(Gravity.CENTER_HORIZONTAL);
+        screen.setPadding(dp(22),dp(28),dp(22),dp(24));
+        screen.setBackgroundColor(BG);
+
+        TextView header=text("FEX  /  GAME SPACE",12,ACCENT,true);
+        screen.addView(header,top(8));
+        TextView title=text(game.title,25,TEXT,true);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0,dp(18),0,dp(18));
+        screen.addView(title,top(16));
+
+        ImageView cover=new ImageView(this);
+        cover.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        if(!game.coverUri.isEmpty()){
+            try{cover.setImageURI(Uri.parse(game.coverUri));}catch(Exception ignored){}
+        }
+        LinearLayout.LayoutParams coverLp=new LinearLayout.LayoutParams(-1,dp(230));
+        screen.addView(cover,coverLp);
+
+        TextView state=text("TELA DE TESTE ABERTA",13,Color.rgb(112,220,160),true);
+        state.setGravity(Gravity.CENTER);
+        screen.addView(state,top(22));
+
+        TextView detail=text("O botão Jogar abriu a tela interna do aplicativo.\n\nEsta etapa confirma a navegação e a abertura da interface. A execução do conteúdo do PKG ainda não está ativada.",13,MUTED,false);
+        detail.setGravity(Gravity.CENTER);
+        detail.setPadding(dp(8),dp(12),dp(8),dp(18));
+        screen.addView(detail,top(8));
+
+        Button back=button("←  Voltar à biblioteca");
+        screen.addView(back,top(18));
+        back.setOnClickListener(v->returnToLibrary());
+        setContentView(screen);
+    }
+
+    private void returnToLibrary(){
+        if(libraryContent!=null){
+            gameTestScreen=false;
+            setContentView(libraryContent);
+        }
+    }
+
+    @Override public void onBackPressed(){
+        if(gameTestScreen){returnToLibrary();return;}
+        super.onBackPressed();
     }
 
     private void inspectBootNative(Uri uri,String name){
@@ -249,7 +286,6 @@ public final class MainActivity extends Activity {
         inspect.setOnClickListener(v->inspectPkgAsync(Uri.parse(game.uri),game));
         Button export=smallButton("Exportar metadados PKG"); card.addView(export,top(6));
         export.setOnClickListener(v->{pendingPkgExportUri=Uri.parse(game.uri);openFolderPicker();});
-        card.addView(text("EXECUÇÃO: loader Orbis ainda não implementado",10,Color.rgb(255,190,120),true),top(9));
         return card;
     }
 
