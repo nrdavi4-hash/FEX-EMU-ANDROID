@@ -21,6 +21,15 @@ Java_com_davi_fexemu_MainActivity_nativeGetDiagnostics(JNIEnv* env, jclass) {
     return env->NewStringUTF(status.c_str());
 }
 extern "C" JNIEXPORT jstring JNICALL
+Java_com_davi_fexemu_MainActivity_nativeInitializeFexContext(JNIEnv* env, jclass) {
+    const bool initialized = FexManager::initializeContext();
+    const std::string result = initialized
+        ? "FEXCore context inicializado. Execução de código convidado ainda está desativada."
+        : FexManager::status();
+    return env->NewStringUTF(result.c_str());
+}
+
+extern "C" JNIEXPORT jstring JNICALL
 Java_com_davi_fexemu_MainActivity_nativeGetOrbisStatus(JNIEnv* env, jclass) {
     const std::string status = OrbisRuntime::diagnostics();
     return env->NewStringUTF(status.c_str());
