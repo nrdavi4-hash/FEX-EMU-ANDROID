@@ -8,282 +8,211 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
-import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.ArrayList;
 
 public final class MainActivity extends Activity {
-    private static final int PICK_GAME = 4101;
-    private static final int PICK_BOOT = 4102;
-    private static final int BG = Color.rgb(10, 13, 22);
-    private static final int PANEL = Color.rgb(21, 27, 42);
-    private static final int TEXT = Color.rgb(239, 243, 255);
-    private static final int MUTED = Color.rgb(151, 163, 187);
-    private static final int ACCENT = Color.rgb(100, 126, 255);
+    private static final int PICK_PKG=4101, PICK_BOOT=4102, PICK_COVER=4103;
+    private static final int BG=Color.rgb(8,12,23), PANEL=Color.rgb(20,28,46);
+    private static final int TEXT=Color.rgb(241,245,255), MUTED=Color.rgb(151,165,190);
+    private static final int ACCENT=Color.rgb(104,132,255);
+    private final ArrayList<Game> games=new ArrayList<>();
+    private LinearLayout root, gameRow;
+    private TextView selectedInfo, runtimeInfo, orbisInfo;
+    private String coverTargetId="";
 
-    private LinearLayout root;
-    private LinearLayout library;
-    private TextView selectedInfo;
-    private TextView runtimeInfo;
-    private Uri selectedUri;
-    private String selectedName = "Nenhum arquivo selecionado";
-
-    static {
-        try { System.loadLibrary("fexemu"); } catch (Throwable ignored) { }
-    }
-
+    static { try { System.loadLibrary("fexemu"); } catch(Throwable ignored){} }
     private static native String nativeGetDiagnostics();
+    private static native String nativeGetOrbisStatus();
+    private static native String nativeInspectOrbisFd(int fd);
 
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(BG);
-        getWindow().getDecorView().setSystemUiVisibility(0);
-        buildUi();
-    }
-
-    private void buildUi() {
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setBackgroundColor(BG);
-        root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(22), dp(20), dp(28));
-        scroll.addView(root);
-        setContentView(scroll);
-
-        TextView brand = text("FEX  /  ANDROID", 13, ACCENT, true);
-        root.addView(brand);
-        TextView title = text("Sua biblioteca", 29, TEXT, true);
-        LinearLayout.LayoutParams titleLp = params(-1, -2);
-        titleLp.topMargin = dp(8);
-        root.addView(title, titleLp);
-        TextView subtitle = text("Central de jogos e arquivos do sistema", 14, MUTED, false);
-        root.addView(subtitle, params(-1, -2));
-
-        LinearLayout hero = panel();
-        LinearLayout.LayoutParams heroLp = params(-1, -2);
-        heroLp.topMargin = dp(22);
-        root.addView(hero, heroLp);
-        hero.addView(text("NÚCLEO DE EXECUÇÃO", 11, MUTED, true));
-        TextView core = text("Orbis / PS4: não integrado", 18, TEXT, true);
-        LinearLayout.LayoutParams coreLp = params(-1, -2);
-        coreLp.topMargin = dp(9);
-        hero.addView(core, coreLp);
-        TextView coreDesc = text("Esta versão oferece a biblioteca e a seleção de arquivos. Ainda não executa jogos PS4: falta implementar o loader Orbis, HLE, CPU e tradução gráfica.", 13, MUTED, false);
-        LinearLayout.LayoutParams descLp = params(-1, -2);
-        descLp.topMargin = dp(7);
-        hero.addView(coreDesc, descLp);
-
-        TextView section = text("ADICIONAR CONTEÚDO", 12, MUTED, true);
-        LinearLayout.LayoutParams sectionLp = params(-1, -2);
-        sectionLp.topMargin = dp(24);
-        root.addView(section, sectionLp);
-
-        Button addPkg = button("＋   Selecionar jogo .PKG");
-        root.addView(addPkg, top(12));
-        addPkg.setOnClickListener(v -> openPicker(PICK_GAME));
-
-        Button addBoot = button("＋   Selecionar boot.bin");
-        root.addView(addBoot, top(10));
-        addBoot.setOnClickListener(v -> openPicker(PICK_BOOT));
-
-        LinearLayout chosen = panel();
-        root.addView(chosen, top(18));
-        chosen.addView(text("ARQUIVO SELECIONADO", 11, MUTED, true));
-        selectedInfo = text(selectedName, 15, TEXT, true);
-        chosen.addView(selectedInfo, top(8));
-        TextView hint = text("A seleção mantém acesso ao arquivo pelo Android Storage Access Framework. Nenhum conteúdo é instalado ou executado nesta etapa.", 12, MUTED, false);
-        chosen.addView(hint, top(7));
-
-        TextView libraryTitle = text("BIBLIOTECA", 12, MUTED, true);
-        root.addView(libraryTitle, top(24));
-        library = new LinearLayout(this);
-        library.setOrientation(LinearLayout.VERTICAL);
-        root.addView(library, top(10));
-        TextView empty = text("Sua biblioteca está vazia. Selecione um arquivo acima para identificá-lo.", 13, MUTED, false);
-        library.addView(empty);
-
-        TextView statusTitle = text("DIAGNÓSTICO", 12, MUTED, true);
-        root.addView(statusTitle, top(24));
-        LinearLayout status = panel();
-        root.addView(status, top(10));
-        runtimeInfo = text("Box64: " + safeRuntime() + "\nPS4 / Orbis: não disponível\nCarregador PKG: somente seleção de arquivo\nboot.bin: formato ainda não definido", 13, TEXT, false);
-        status.addView(runtimeInfo);
-    }
-
-    private void openPicker(int request) {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("*/*");
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        try { startActivityForResult(intent, request); }
-        catch (Exception e) { Toast.makeText(this, "Não foi possível abrir o seletor de arquivos.", Toast.LENGTH_LONG).show(); }
-    }
-
-    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
-        Uri uri = data.getData();
-        try {
-            getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        } catch (Exception ignored) { }
-        String name = queryName(uri);
-        String lower = name.toLowerCase(Locale.ROOT);
-        long size = querySize(uri);
-        String type;
-        String detail;
-        if (lower.endsWith(".pkg")) {
-            type = "Pacote PKG";
-            detail = "Leitor de cabeçalho e metadados públicos disponível. O conteúdo PFS principal não é extraído nem executado.";
-        } else if (lower.endsWith("boot.bin")) {
-            type = "boot.bin";
-            detail = "Será verificado como ELF64 x86-64, se aplicável. A validação não inicia o jogo.";
-        } else {
-            type = "Arquivo não reconhecido";
-            detail = "Esperado um arquivo .pkg ou boot.bin.";
+    private static final class Game {
+        String uri,name,title,titleId,contentId,coverUri;
+        Game(String u,String n){uri=u;name=n;title=n;titleId="";contentId="";coverUri="";}
+        JSONObject toJson() throws Exception {
+            JSONObject o=new JSONObject(); o.put("uri",uri); o.put("name",name);
+            o.put("title",title); o.put("titleId",titleId); o.put("contentId",contentId);
+            o.put("coverUri",coverUri); return o;
         }
-        selectedUri = uri;
-        selectedName = name;
-        selectedInfo.setText(name + "\n" + type + " • " + formatSize(size));
-        library.removeAllViews();
-        LinearLayout card = panel();
-        library.addView(card);
-        card.addView(text(name, 15, TEXT, true));
-        card.addView(text(type + " • " + formatSize(size), 12, ACCENT, true), top(6));
-        card.addView(text(detail, 12, MUTED, false), top(7));
-        if (lower.endsWith(".pkg")) inspectPkgAsync(uri, card);
-        else if (lower.endsWith(".bin")) inspectBootAsync(uri, card);
-        Toast.makeText(this, "Arquivo selecionado: " + name, Toast.LENGTH_SHORT).show();
+        static Game fromJson(JSONObject o){
+            Game g=new Game(o.optString("uri"),o.optString("name","Jogo"));
+            g.title=o.optString("title",g.name); g.titleId=o.optString("titleId");
+            g.contentId=o.optString("contentId"); g.coverUri=o.optString("coverUri"); return g;
+        }
     }
 
-    private void inspectBootAsync(Uri uri, LinearLayout card) {
-        TextView progress = text("Verificando estrutura ELF…", 12, ACCENT, false);
-        card.addView(progress, top(8));
-        Thread worker = new Thread(() -> {
-            try {
-                OrbisElfInspector.Result result = OrbisElfInspector.inspect(getContentResolver(), uri);
-                runOnUiThread(() -> progress.setText(result.format + " • " + result.architecture
-                        + "\\nTipo: " + result.type
-                        + "\\nEntry point: 0x" + Long.toHexString(result.entryPoint)
-                        + "\\nProgram headers: " + result.programHeaders
-                        + " • Segmentos carregáveis: " + result.loadSegments
-                        + "\\n" + result.message));
-            } catch (Exception e) {
-                runOnUiThread(() -> progress.setText("Arquivo não validado como ELF PS4: " + e.getMessage()
-                        + "\\nboot.bin ainda não possui um formato de inicialização definido neste projeto."));
-            }
-        }, "orbis-elf-inspector");
-        worker.start();
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state); getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
+        loadLibrary(); buildUi();
     }
 
-    private void inspectPkgAsync(Uri uri, LinearLayout card) {
-        TextView progress = text("Analisando cabeçalho e metadados PKG…", 12, ACCENT, false);
-        card.addView(progress, top(8));
-        Thread worker = new Thread(() -> {
-            try {
-                PkgMetadataReader.Result result = PkgMetadataReader.inspect(getContentResolver(), uri);
-                runOnUiThread(() -> {
-                    progress.setText("PKG válido • " + result.displayTitle()
-                            + (result.titleId.isEmpty() ? "" : "\\nTitle ID: " + result.titleId)
-                            + "\\nContent ID: " + (result.contentId.isEmpty() ? "não informado" : result.contentId)
-                            + "\\nEntradas: " + result.entryCount
-                            + "\\n" + result.note);
-                    selectedInfo.setText(selectedName + "\\nPKG analisado • " + formatSize(result.packageSize));
+    private void buildUi(){
+        ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(BG);
+        root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20),dp(22),dp(20),dp(30)); scroll.addView(root); setContentView(scroll);
+        root.addView(text("FEX  /  ANDROID",12,ACCENT,true));
+        root.addView(text("Game Space",30,TEXT,true),top(7));
+        root.addView(text("Sua biblioteca de jogos em um só lugar",14,MUTED,false),top(2));
+
+        LinearLayout hero=panel(); root.addView(hero,top(20));
+        hero.addView(text("NÚCLEO NATIVO",11,MUTED,true));
+        hero.addView(text("ORBIS  •  PS4",21,TEXT,true),top(6));
+        orbisInfo=text(safeOrbisStatus(),12,MUTED,false); hero.addView(orbisInfo,top(7));
+
+        root.addView(text("SUA BIBLIOTECA",12,MUTED,true),top(24));
+        HorizontalScrollView horizontal=new HorizontalScrollView(this);
+        horizontal.setHorizontalScrollBarEnabled(false);
+        gameRow=new LinearLayout(this); gameRow.setOrientation(LinearLayout.HORIZONTAL);
+        horizontal.addView(gameRow); root.addView(horizontal,top(10)); refreshLibrary();
+
+        root.addView(text("ADICIONAR JOGOS",12,MUTED,true),top(24));
+        Button addPkg=button("＋   Adicionar jogo PKG"); root.addView(addPkg,top(10));
+        addPkg.setOnClickListener(v->openPicker(PICK_PKG,"*/*"));
+        Button addBoot=button("＋   Verificar ELF / boot.bin"); root.addView(addBoot,top(9));
+        addBoot.setOnClickListener(v->openPicker(PICK_BOOT,"*/*"));
+
+        LinearLayout selected=panel(); root.addView(selected,top(16));
+        selected.addView(text("ARQUIVO / DIAGNÓSTICO",11,MUTED,true));
+        selectedInfo=text("Selecione um PKG ou executável para analisar.",13,TEXT,false);
+        selected.addView(selectedInfo,top(7));
+        root.addView(text("STATUS DO SISTEMA",12,MUTED,true),top(22));
+        LinearLayout status=panel(); root.addView(status,top(9));
+        runtimeInfo=text(safeDiagnostics(),12,TEXT,false); status.addView(runtimeInfo);
+    }
+
+    private void openPicker(int request,String mime){
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType(request==PICK_COVER?"image/*":mime);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try{startActivityForResult(i,request);}catch(Exception e){Toast.makeText(this,"Não foi possível abrir o seletor.",Toast.LENGTH_LONG).show();}
+    }
+
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(result!=RESULT_OK||data==null||data.getData()==null)return;
+        Uri uri=data.getData();
+        try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+        if(request==PICK_COVER){
+            Game g=findGame(coverTargetId);
+            if(g!=null){g.coverUri=uri.toString();saveLibrary();refreshLibrary();selectedInfo.setText("Capa atualizada: "+g.title);Toast.makeText(this,"Capa adicionada.",Toast.LENGTH_SHORT).show();}
+            return;
+        }
+        String name=queryName(uri);
+        if(request==PICK_PKG){
+            Game g=findGame(uri.toString());
+            if(g==null){g=new Game(uri.toString(),name);games.add(g);}
+            saveLibrary();refreshLibrary();selectedInfo.setText("Lendo metadados de "+name+"…");inspectPkgAsync(uri,g);
+        }else if(request==PICK_BOOT){inspectBootNative(uri,name);}
+    }
+
+    private void inspectPkgAsync(Uri uri,Game game){
+        new Thread(()->{
+            try{
+                PkgMetadataReader.Result r=PkgMetadataReader.inspect(getContentResolver(),uri);
+                runOnUiThread(()->{
+                    game.title=r.displayTitle(); game.titleId=r.titleId==null?"":r.titleId;
+                    game.contentId=r.contentId==null?"":r.contentId; saveLibrary(); refreshLibrary();
+                    selectedInfo.setText("PKG reconhecido: "+game.title
+                        +(game.titleId.isEmpty()?"":"\nTitle ID: "+game.titleId)
+                        +"\nContent ID: "+(game.contentId.isEmpty()?"não informado":game.contentId)
+                        +"\nEntradas: "+r.entryCount+"\n"+r.note);
                 });
-            } catch (Exception e) {
-                runOnUiThread(() -> progress.setText("Falha na análise: " + e.getMessage()));
-            }
-        }, "pkg-metadata-reader");
-        worker.start();
+            }catch(Exception e){runOnUiThread(()->selectedInfo.setText("Não foi possível ler os metadados PKG: "+e.getMessage()+"\nO arquivo foi mantido na biblioteca."));}
+        },"pkg-library-reader").start();
     }
 
-    private String queryName(Uri uri) {
-        try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
-            if (c != null && c.moveToFirst()) {
-                int i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                if (i >= 0) return c.getString(i);
-            }
-        } catch (Exception ignored) { }
-        String last = uri.getLastPathSegment();
-        return last == null ? "arquivo selecionado" : last;
+    private void inspectBootNative(Uri uri,String name){
+        selectedInfo.setText("Verificação Orbis nativa: "+name+"…");
+        new Thread(()->{
+            String output;
+            try(ParcelFileDescriptor pfd=getContentResolver().openFileDescriptor(uri,"r")){
+                if(pfd==null)throw new IllegalStateException("Não foi possível abrir o arquivo.");
+                output=nativeInspectOrbisFd(pfd.getFd());
+            }catch(Throwable e){output="Falha na verificação nativa: "+e.getMessage();}
+            final String result=output; runOnUiThread(()->selectedInfo.setText(name+"\n"+result));
+        },"orbis-native-preflight").start();
     }
 
-    private long querySize(Uri uri) {
-        try (Cursor c = getContentResolver().query(uri, new String[]{OpenableColumns.SIZE}, null, null, null)) {
-            if (c != null && c.moveToFirst()) {
-                int i = c.getColumnIndex(OpenableColumns.SIZE);
-                if (i >= 0 && !c.isNull(i)) return c.getLong(i);
-            }
-        } catch (Exception ignored) { }
-        return -1;
+    private void refreshLibrary(){
+        if(gameRow==null)return; gameRow.removeAllViews();
+        if(games.isEmpty()){
+            TextView empty=text("Nenhum jogo adicionado. Use “Adicionar jogo PKG” para montar sua biblioteca.",13,MUTED,false);
+            empty.setPadding(dp(4),dp(14),dp(20),dp(14)); gameRow.addView(empty); return;
+        }
+        for(Game g:games)gameRow.addView(createGameCard(g));
     }
 
-    private String safeRuntime() {
-        try { return nativeGetDiagnostics(); }
-        catch (Throwable e) { return "diagnóstico nativo indisponível"; }
+    private LinearLayout createGameCard(Game game){
+        LinearLayout card=panel(); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(232),-2);
+        lp.rightMargin=dp(12); card.setLayoutParams(lp);
+        FrameLayout frame=new FrameLayout(this);
+        GradientDrawable fallback=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{Color.rgb(37,58,111),Color.rgb(87,47,113),Color.rgb(18,29,54)});
+        fallback.setCornerRadius(dp(12)); frame.setBackground(fallback);
+        ImageView image=new ImageView(this); image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        FrameLayout.LayoutParams imageLp=new FrameLayout.LayoutParams(-1,dp(124)); frame.addView(image,imageLp);
+        if(!game.coverUri.isEmpty()){
+            try{image.setImageURI(Uri.parse(game.coverUri));}catch(Exception ignored){}
+        }else{
+            TextView generated=text(game.title+(game.titleId.isEmpty()?"":"\n"+game.titleId),15,TEXT,true);
+            generated.setGravity(Gravity.CENTER); generated.setPadding(dp(12),dp(8),dp(12),dp(8));
+            frame.addView(generated,imageLp);
+        }
+        card.addView(frame);
+        TextView title=text(game.title,15,TEXT,true); title.setMaxLines(2); card.addView(title,top(10));
+        card.addView(text((game.titleId.isEmpty()?"ID não identificado":game.titleId)+"  •  PKG",11,MUTED,false),top(4));
+        Button cover=smallButton("Adicionar / trocar capa"); card.addView(cover,top(9));
+        cover.setOnClickListener(v->{coverTargetId=game.uri;openPicker(PICK_COVER,"image/*");});
+        Button inspect=smallButton("Analisar PKG"); card.addView(inspect,top(6));
+        inspect.setOnClickListener(v->inspectPkgAsync(Uri.parse(game.uri),game));
+        card.addView(text("EXECUÇÃO: loader Orbis ainda não implementado",10,Color.rgb(255,190,120),true),top(9));
+        return card;
     }
 
-    private String formatSize(long bytes) {
-        if (bytes < 0) return "tamanho indisponível";
-        if (bytes < 1024) return bytes + " B";
-        if (bytes < 1024 * 1024) return String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0);
-        if (bytes < 1024L * 1024L * 1024L) return String.format(Locale.ROOT, "%.1f MB", bytes / (1024.0 * 1024.0));
-        return String.format(Locale.ROOT, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0));
+    private void loadLibrary(){
+        games.clear(); String raw=getSharedPreferences("fex_library",MODE_PRIVATE).getString("games","[]");
+        try{JSONArray a=new JSONArray(raw);for(int i=0;i<a.length();i++){Game g=Game.fromJson(a.getJSONObject(i));if(g.uri!=null&&!g.uri.isEmpty())games.add(g);}}catch(Exception ignored){games.clear();}
     }
-
-    private LinearLayout panel() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(16), dp(15), dp(16), dp(15));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(PANEL);
-        bg.setCornerRadius(dp(18));
-        box.setBackground(bg);
-        return box;
+    private void saveLibrary(){
+        JSONArray a=new JSONArray();for(Game g:games){try{a.put(g.toJson());}catch(Exception ignored){}}
+        getSharedPreferences("fex_library",MODE_PRIVATE).edit().putString("games",a.toString()).apply();
     }
-
-    private Button button(String label) {
-        Button b = new Button(this);
-        b.setText(label);
-        b.setTextColor(TEXT);
-        b.setTextSize(14);
-        b.setAllCaps(false);
-        b.setGravity(Gravity.CENTER);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.rgb(37, 48, 78));
-        bg.setCornerRadius(dp(14));
-        b.setBackground(bg);
-        return b;
+    private Game findGame(String uri){for(Game g:games)if(g.uri.equals(uri))return g;return null;}
+    private String queryName(Uri uri){
+        try(Cursor c=getContentResolver().query(uri,null,null,null,null)){
+            if(c!=null&&c.moveToFirst()){int i=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(i>=0)return c.getString(i);}
+        }catch(Exception ignored){}
+        String last=uri.getLastPathSegment();return last==null?"Jogo selecionado":last;
     }
-
-    private TextView text(String value, int size, int color, boolean bold) {
-        TextView t = new TextView(this);
-        t.setText(value);
-        t.setTextSize(size);
-        t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        return t;
+    private String safeDiagnostics(){try{return nativeGetDiagnostics();}catch(Throwable e){return "Biblioteca Android ativa; diagnóstico nativo indisponível.";}}
+    private String safeOrbisStatus(){try{return nativeGetOrbisStatus();}catch(Throwable e){return "Módulo Orbis nativo indisponível.";}}
+    private LinearLayout panel(){
+        LinearLayout b=new LinearLayout(this);b.setOrientation(LinearLayout.VERTICAL);b.setPadding(dp(14),dp(14),dp(14),dp(14));
+        GradientDrawable bg=new GradientDrawable();bg.setColor(PANEL);bg.setCornerRadius(dp(17));b.setBackground(bg);return b;
     }
-
-    private LinearLayout.LayoutParams params(int w, int h) {
-        return new LinearLayout.LayoutParams(w, h);
+    private Button button(String label){
+        Button b=smallButton(label);b.setTextSize(14);b.setPadding(dp(10),dp(8),dp(10),dp(8));
+        GradientDrawable bg=new GradientDrawable();bg.setColor(Color.rgb(39,54,91));bg.setCornerRadius(dp(13));b.setBackground(bg);return b;
     }
-
-    private LinearLayout.LayoutParams top(int margin) {
-        LinearLayout.LayoutParams p = params(-1, -2);
-        p.topMargin = dp(margin);
-        return p;
+    private Button smallButton(String label){
+        Button b=new Button(this);b.setText(label);b.setTextColor(TEXT);b.setTextSize(11);b.setAllCaps(false);b.setMinHeight(dp(38));b.setGravity(Gravity.CENTER);
+        GradientDrawable bg=new GradientDrawable();bg.setColor(Color.rgb(32,43,68));bg.setCornerRadius(dp(10));b.setBackground(bg);return b;
     }
-
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
+    private TextView text(String value,int size,int color,boolean bold){
+        TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;
     }
+    private LinearLayout.LayoutParams top(int margin){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(margin);return p;}
+    private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
 }
