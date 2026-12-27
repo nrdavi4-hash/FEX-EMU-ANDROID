@@ -1,40 +1,47 @@
-# shadPS4 upstream reference
+# shadPS4 na raiz do projeto
 
-This repository tracks the upstream shadPS4 source as a Git submodule at
-`native/third_party/shadPS4-reference`, pinned to:
+O código-fonte upstream do shadPS4 é disponibilizado no diretório de primeiro nível
+`shadPS4/`, como um Git submodule fixado em uma revisão específica.
 
-- Repository: https://github.com/shadps4-emu/shadPS4
-- Commit: `cc8e0583ecf37cfe1f6c48934e055ba8bda1196c`
-- License: GPL-2.0
+- Repositório: https://github.com/shadps4-emu/shadPS4
+- Caminho neste projeto: `./shadPS4/`
+- Commit fixado: `cc8e0583ecf37cfe1f6c48934e055ba8bda1196c`
+- Licença upstream: GPL-2.0
 
-## Initialize the reference checkout
+## Inicializar o código-fonte
 
-Run from the repository root:
+Na raiz deste repositório, execute:
 
 ```bash
 bash scripts/init-shadps4-reference.sh
 ```
 
-The script uses a shallow submodule checkout and verifies the pinned revision.
-The normal Android build does not initialize or compile this submodule.
+O script inicializa apenas o submódulo shadPS4, com clone raso, e verifica o commit.
+O build Android normal não compila automaticamente o emulador desktop.
 
-## What we can study and port
+## Subsistemas para estudo e portabilidade seletiva
 
-Upstream source areas worth auditing for selective, isolated ports:
+- `shadPS4/src/core/file_format` e `shadPS4/src/core/loader`: formatos de arquivo e carregamento de executáveis PS4.
+- `shadPS4/src/core/kernel`: desenho do kernel Orbis/HLE e abstrações de syscall.
+- `shadPS4/src/core/libraries` e `shadPS4/src/core/aerolib`: bibliotecas de sistema e resolução de NIDs.
+- Threads, TLS e tratamento de sinais: comportamento de processos e execução concorrente.
+- `shadPS4/src/shader_recompiler` e `shadPS4/src/video_core`: recompilação de shaders GCN e processamento gráfico.
 
-- `src/core/file_format` and `src/core/loader`: PS4 file-format and executable-loader behavior.
-- `src/core/kernel`: Orbis kernel/HLE design and syscall-facing abstractions.
-- `src/core/libraries` and `src/core/aerolib`: user-mode system-library and NID handling.
-- `src/core/thread.cpp`, `src/core/tls.*`, and signal handling: thread/TLS/process behavior.
-- `src/shader_recompiler` and `src/video_core`: GCN shader translation and GPU command processing.
-- `src/input` and common utilities: input and platform-independent helpers.
+## Limites técnicos
 
-## Porting boundary
+O shadPS4 upstream é um emulador desktop, não uma biblioteca Android ARM64 pronta.
+Suas dependências, pressupostos de execução x86-64, camada de plataforma desktop e
+renderer Vulkan/GCN exigem adaptação substancial para Android ARM64 e Mali-G57.
 
-shadPS4 is a desktop emulator, not an Android ARM64 drop-in library. Its native x86-64 execution assumptions, desktop platform layer, build dependencies, and Vulkan/GCN renderer need substantial adaptation for Android ARM64 and Mali-G57. FEXCore provides user-mode x86-64-to-AArch64 translation; it does not replace Orbis kernel HLE, PS4 file loading, or GPU translation.
+FEXCore traduz instruções x86-64 de espaço de usuário para AArch64; não substitui
+o HLE do kernel Orbis, o carregador PS4, nem a tradução da GPU.
 
-Do not copy source files into this project without preserving GPL-2.0 notices and checking dependency/license compatibility. Keep the upstream submodule as a separately tracked reference until each port has a defined API boundary, Android build target, and test.
+O submódulo preserva a origem e a revisão upstream sem copiar indiscriminadamente
+arquivos para o projeto. Antes de portar qualquer arquivo, preserve os avisos GPL-2.0
+e verifique a compatibilidade das licenças das dependências.
 
-## Current status
+## Estado atual
 
-This submodule is source research only. It does not make PKG/SELF decryption, PFS mounting, Orbis syscalls, game execution, or PS4 graphics available in this Android app.
+A presença de `shadPS4/` significa apenas que o código-fonte de referência está
+disponível na raiz. Isso não habilita descriptografia PKG/SELF, montagem PFS,
+syscalls Orbis, execução de jogos PS4 ou suporte gráfico Mali.
