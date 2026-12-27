@@ -20,7 +20,7 @@ public final class OrbisSelfInspector {
                 long pos=0;while(b.hasRemaining()){int n=ch.read(b,pos);if(n<=0)throw new IOException("Leitura incompleta.");pos+=n;}
                 b.flip();
                 int a=b.get(0)&255,c=b.get(1)&255,d=b.get(2)&255,e=b.get(3)&255;
-                if(a==0x7f&&c=='L'&&d=='F'&&e==0)return "ELF simples detectado. Encaminhe para a pré-validação ELF64; detecção não significa execução.";
+                if(a==0x7f&&c=='E'&&d=='L'&&e=='F')return "ELF simples detectado. Encaminhe para a pré-validação ELF64; detecção não significa execução.";
                 if(a=='S'&&c=='E'&&d=='C'&&e==0)return "Contêiner Sony SCE/SELF provável detectado. O cabeçalho protegido não foi aberto; descriptografia, validação criptográfica e execução não são suportadas.";
                 if(a=='S'&&c=='E'&&d=='L'&&e=='F')return "Marcador SELF detectado. Conteúdo protegido não será descriptografado nem executado.";
                 return "Formato não identificado como ELF simples ou contêiner SELF conhecido.";

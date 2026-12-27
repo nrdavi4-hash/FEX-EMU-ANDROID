@@ -142,13 +142,18 @@ public final class MainActivity extends Activity {
     private void exportPkgMetadataAsync(Uri pkg,Uri folder){selectedInfo.setText("Exportando metadados PKG…");new Thread(()->{String result;try{result=PkgMetadataExporter.export(getContentResolver(),pkg,folder);}catch(Exception e){result="Falha na exportação: "+e.getMessage();}final String msg=result;runOnUiThread(()->selectedInfo.setText(msg));},"pkg-export").start();}
     private void inspectPfsAsync(Uri uri){selectedInfo.setText("Validando superbloco PFS…");new Thread(()->{String result;try{result=PfsSuperblockReader.inspect(getContentResolver(),uri);}catch(Exception e){result="PFS não validado: "+e.getMessage();}final String msg=result;runOnUiThread(()->selectedInfo.setText(msg));},"pfs-check").start();}
     private void inspectBootNative(Uri uri,String name){
-        selectedInfo.setText("Verificação Orbis nativa: "+name+"…");
+        selectedInfo.setText("Classificando SELF / ELF: "+name+"…");
         new Thread(()->{
             String output;
-            try(ParcelFileDescriptor pfd=getContentResolver().openFileDescriptor(uri,"r")){
-                if(pfd==null)throw new IllegalStateException("Não foi possível abrir o arquivo.");
-                output=nativeInspectOrbisFd(pfd.getFd());
-            }catch(Throwable e){output="Falha na verificação nativa: "+e.getMessage();}
+            try{
+                output=OrbisSelfInspector.inspect(getContentResolver(),uri);
+                if(output.startsWith("ELF simples")){
+                    try(ParcelFileDescriptor pfd=getContentResolver().openFileDescriptor(uri,"r")){
+                        if(pfd==null)throw new IllegalStateException("Não foi possível abrir o arquivo.");
+                        output+="\n\n"+nativeInspectOrbisFd(pfd.getFd());
+                    }
+                }
+            }catch(Throwable e){output="Falha na pré-validação: "+e.getMessage();}
             final String result=output; runOnUiThread(()->selectedInfo.setText(name+"\n"+result));
         },"orbis-native-preflight").start();
     }
