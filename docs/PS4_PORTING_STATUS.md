@@ -61,3 +61,30 @@ The native C++ target now contains:
 Not implemented: SELF decryption/unpacking, PKG/PFS mounting, Orbis dynamic imports and library resolution, PS4 syscall semantics, x86-64 instruction execution/JIT, PS4 GPU command processing, GCN shader translation, audio, threading ABI, or game compatibility. The ELF loader creates a bounded image buffer only; it does not transfer control to guest code.
 
 The existing Vulkan diagnostic only identifies the Android Vulkan device and queues. It is not a PS4 GCN-to-Vulkan translator. The Galaxy A17 Mali-G57 MC2 must be tested on-device; CI compilation is not a compatibility test.
+
+
+## 2.0.0-alpha: implementation gates
+
+This alpha is a development milestone, not a claim of PS4 game compatibility. Work is divided into independently testable gates:
+
+| Gate | Required implementation | Acceptance test |
+|---|---|---|
+| A — FEXCore execution | Real context/thread ownership, guest memory mapping, x86-64 initial CPU state, syscall provider, signal/fault routing, thread teardown | Run a minimal legal x86-64 test ELF and verify its exit status and trace through FEXCore (not the fallback interpreter) |
+| B — ELF/SELF boundary | Robust ELF segments, relocations, TLS and module metadata; SELF format inspection and explicit protected-payload rejection unless a legitimate loader path is available | Loader tests for valid/invalid ELF and SELF metadata; no false success for protected SELF |
+| C — Orbis runtime | Module registry/linker, NID resolution, syscall dispatch, process/thread lifecycle, synchronization and incremental HLE services | Homebrew-style test executable calls implemented services and receives deterministic results |
+| D — Vulkan host renderer | Native Android Vulkan device, resource manager, command validation, synchronization and test shaders | Render known test patterns on Mali and compare expected output |
+| E — PS4 graphics translation | GCN command processor, shader translation and Orbis graphics integration | A documented graphics test from the guest produces a frame on Android Vulkan |
+| F — Sonic Mania boot trace | End-to-end launch with structured stage logging and first-failure reporting | Record the exact last successful stage and error; only call it booted if guest execution reaches the title/runtime |
+
+### Current alpha truth table
+
+- FEXCore wrapper: present; launch path is not connected and reports `FEX_NOT_CONNECTED`.
+- Plain ELF64: bounded experimental loader; no complete PS4 dynamic linker or TLS.
+- SELF: not executed; protected payload is not decrypted or bypassed.
+- Orbis: NID registration scaffold only; real kernel and system-library coverage is missing.
+- Vulkan: host device/queue diagnostics and buffer-pool infrastructure only; no GCN-to-Vulkan translation.
+- Sonic Mania: no valid end-to-end boot result exists yet.
+
+### Required reporting rule
+
+Every test report must identify the input type, stage entered, stage completed, first failing operation, error code/message, device/ABI, and whether execution used FEXCore or the experimental interpreter. A UI screen opening, PKG metadata read, ELF parse, or successful APK build must never be reported as a successful game boot.
