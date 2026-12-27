@@ -55,6 +55,14 @@ jobs:
           test -f native/third_party/FEX/External/fmt/CMakeLists.txt
           test -f native/third_party/FEX/External/xxhash/cmake_unofficial/CMakeLists.txt
 
+      - name: Apply Android Bionic allocator compatibility patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C native/third_party/FEX apply "$GITHUB_WORKSPACE/native/fex/patches/fexcore-android-bionic-allocator.patch"
+          git -C native/third_party/FEX diff --check
+          grep -q 'defined(__ANDROID__)' native/third_party/FEX/FEXCore/Source/Utils/AllocatorHooks.cpp
+
       - name: Configure FEXCore for Android arm64-v8a
         shell: bash
         run: |
