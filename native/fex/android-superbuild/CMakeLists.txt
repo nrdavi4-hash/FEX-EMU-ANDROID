@@ -89,6 +89,19 @@ if(NOT TARGET FEXCore_shared)
     message(FATAL_ERROR "Upstream FEXCore_shared target was not created.")
 endif()
 
+# The standalone FEXCore subproject's allocator helper does not inherit the
+# same include setup as the core object targets. Make all source/generated
+# include roots explicit for every library target.
+foreach(FEX_TARGET FEXCore_Base FEXCore_object FEXCore_shared JemallocLibs)
+    if(TARGET ${FEX_TARGET})
+        target_include_directories(${FEX_TARGET} PUBLIC
+            "${FEX_SOURCE_DIR}/FEXCore/include"
+            "${FEX_SOURCE_DIR}/FEXCore/Source"
+            "${CMAKE_BINARY_DIR}/include"
+            "${CMAKE_BINARY_DIR}/generated")
+    endif()
+endforeach()
+
 # The upstream object target references these support libraries. Link them
 # explicitly into the shared object so it is self-contained at dlopen time.
 target_link_libraries(FEXCore_shared PRIVATE
