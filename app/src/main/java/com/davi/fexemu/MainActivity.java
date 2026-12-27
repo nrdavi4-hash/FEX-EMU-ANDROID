@@ -22,6 +22,7 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.ArrayList;
+import java.io.File;
 
 public final class MainActivity extends Activity {
     private static final int PICK_PKG=4101, PICK_BOOT=4102, PICK_COVER=4103, PICK_PKG_FOLDER=4104, PICK_PFS=4105;
@@ -126,13 +127,25 @@ public final class MainActivity extends Activity {
         new Thread(()->{
             try{
                 PkgMetadataReader.Result r=PkgMetadataReader.inspect(getContentResolver(),uri);
+                File detectedCover=null;
+                String coverMessage="";
+                try {
+                    detectedCover=PkgCoverExtractor.extract(getContentResolver(),uri,getFilesDir());
+                    if(detectedCover!=null) coverMessage="\\nCapa automática: icon0.png encontrada.";
+                } catch(Exception coverError) {
+                    coverMessage="\\nCapa automática indisponível: "+coverError.getMessage();
+                }
+                final File coverFile=detectedCover;
+                final String coverNote=coverMessage;
                 runOnUiThread(()->{
                     game.title=r.displayTitle(); game.titleId=r.titleId==null?"":r.titleId;
-                    game.contentId=r.contentId==null?"":r.contentId; saveLibrary(); refreshLibrary();
+                    game.contentId=r.contentId==null?"":r.contentId;
+                    if(coverFile!=null) game.coverUri=Uri.fromFile(coverFile).toString();
+                    saveLibrary(); refreshLibrary();
                     selectedInfo.setText("PKG reconhecido: "+game.title
-                        +(game.titleId.isEmpty()?"":"\nTitle ID: "+game.titleId)
-                        +"\nContent ID: "+(game.contentId.isEmpty()?"não informado":game.contentId)
-                        +"\nEntradas: "+r.entryCount+"\n"+r.note);
+                        +(game.titleId.isEmpty()?"":"\\nTitle ID: "+game.titleId)
+                        +"\\nContent ID: "+(game.contentId.isEmpty()?"não informado":game.contentId)
+                        +"\\nEntradas: "+r.entryCount+"\\n"+r.note+coverNote);
                 });
             }catch(Exception e){runOnUiThread(()->selectedInfo.setText("Não foi possível ler os metadados PKG: "+e.getMessage()+"\nO arquivo foi mantido na biblioteca."));}
         },"pkg-library-reader").start();
@@ -188,6 +201,11 @@ public final class MainActivity extends Activity {
         card.addView(text((game.titleId.isEmpty()?"ID não identificado":game.titleId)+"  •  PKG",11,MUTED,false),top(4));
         Button cover=smallButton("Adicionar / trocar capa"); card.addView(cover,top(9));
         cover.setOnClickListener(v->{coverTargetId=game.uri;openPicker(PICK_COVER,"image/*");});
+        Button play=smallButton("▶  Jogar"); card.addView(play,top(6));
+        play.setOnClickListener(v->{
+            selectedInfo.setText("INÍCIO NÃO DISPONÍVEL\\n\\nO PKG foi importado, mas este projeto ainda não possui execução de código PS4. Faltam o carregador Orbis completo, CPU x86-64, bibliotecas de sistema e suporte gráfico. A leitura de metadados não inicia o jogo.");
+            Toast.makeText(this,"Execução de jogos PS4 ainda não implementada.",Toast.LENGTH_LONG).show();
+        });
         Button inspect=smallButton("Analisar PKG"); card.addView(inspect,top(6));
         inspect.setOnClickListener(v->inspectPkgAsync(Uri.parse(game.uri),game));
         Button export=smallButton("Exportar metadados PKG"); card.addView(export,top(6));
