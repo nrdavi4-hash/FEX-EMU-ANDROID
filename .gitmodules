@@ -4,3 +4,6 @@
 [submodule "native/third_party/FEX"]
 	path = native/third_party/FEX
 	url = https://github.com/FEX-Emu/FEX.git
+[submodule "native/third_party/shadPS4-reference"]
+	path = native/third_party/shadPS4-reference
+	url = https://github.com/shadps4-emu/shadPS4.git
