@@ -21,7 +21,7 @@ Android ARM64 launcher and experimental runtime integration workspace.
 - **Vulkan/Mali:** a enumeração do Vulkan Android não traduz comandos GCN do PS4. Ainda falta processador de comandos, shader recompiler e camada de recursos/sincronização compatível.
 
 ## Plano técnico
-Consulte [docs/PS4_PORTING_STATUS.md](docs/PS4_PORTING_STATUS.md), [docs/ANDROID_PS4_PORTING_BLOCKERS.md](docs/ANDROID_PS4_PORTING_BLOCKERS.md), [docs/BACHATA_ARM64_CORE_INTEGRATION.md](docs/BACHATA_ARM64_CORE_INTEGRATION.md), [docs/FEXCORE_ANDROID_INTEGRATION_STATUS.md](docs/FEXCORE_ANDROID_INTEGRATION_STATUS.md) e [docs/GRAPHICS_MALI.md](docs/GRAPHICS_MALI.md) para estado, bloqueios e critérios de aceitação.
+Consulte [docs/PS4_PORTING_STATUS.md](docs/PS4_PORTING_STATUS.md), [docs/ANDROID_PS4_PORTING_BLOCKERS.md](docs/ANDROID_PS4_PORTING_BLOCKERS.md), [docs/BACHATA_ARM64_CORE_INTEGRATION.md, [docs/DEVICE_BRIDGE_AND_VALIDATION.md](docs/DEVICE_BRIDGE_AND_VALIDATION.md)](docs/BACHATA_ARM64_CORE_INTEGRATION.md), [docs/FEXCORE_ANDROID_INTEGRATION_STATUS.md](docs/FEXCORE_ANDROID_INTEGRATION_STATUS.md) e [docs/GRAPHICS_MALI.md](docs/GRAPHICS_MALI.md) para estado, bloqueios e critérios de aceitação.
 
 ## Build
 - Android APK: `.github/workflows/android-build.yml`.
