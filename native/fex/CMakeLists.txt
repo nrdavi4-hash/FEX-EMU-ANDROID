@@ -60,7 +60,7 @@ set_target_properties(FEXCore_prebuilt PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES
         "${FEXCORE_SOURCE_DIR}/include;${FEXCORE_GENERATED_INCLUDE};${FEXCORE_GENERATED_CONFIG_INCLUDE}")
 
-add_library(fexcore_runtime STATIC Fex.cpp)
+add_library(fexcore_runtime STATIC Fex.cpp FexPlatform.cpp)
 target_include_directories(fexcore_runtime PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${FEXCORE_SOURCE_DIR}/include"
