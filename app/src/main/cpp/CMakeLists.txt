@@ -42,10 +42,13 @@ target_include_directories(fexemu PRIVATE
     "${FEXEMU_ROOT}/native/launcher"
 )
 
-# Optional prebuilt FEXCore. The app remains buildable without it.
+# The FEXCore wrapper is compiled and linked only when the matching Android
+# shared library and generated headers are supplied. No stub is presented as
+# an executable FEX backend.
 add_subdirectory("${FEXEMU_ROOT}/native/fex" "${CMAKE_CURRENT_BINARY_DIR}/fexcore-bridge")
-if(TARGET FEXCore_prebuilt)
-    target_link_libraries(fexemu PRIVATE FEXCore_prebuilt)
+if(TARGET fexcore_runtime)
+    target_link_libraries(fexemu PRIVATE fexcore_runtime)
+    target_compile_definitions(fexemu PRIVATE FEXCORE_RUNTIME_LINKED=1)
 endif()
 
 find_library(log-lib log REQUIRED)
