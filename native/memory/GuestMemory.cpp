@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <cstring>
 #include <limits>
+#include <iterator>
+#include <utility>
 
 namespace OrbisGuestMemory {
 bool AddressSpace::map(std::uint64_t base, std::vector<std::uint8_t> bytes,
