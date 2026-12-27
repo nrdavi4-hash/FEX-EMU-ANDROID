@@ -46,13 +46,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -q "add_library(fexcore_runtime STATIC Fex.cpp)" native/fex/CMakeLists.txt
+          grep -q "add_library(fexcore_runtime STATIC Fex.cpp FexPlatform.cpp)" native/fex/CMakeLists.txt
           grep -q "target_link_libraries(fexemu PRIVATE fexcore_runtime)" app/src/main/cpp/CMakeLists.txt
           grep -q "FEXCORE_GENERATED_INCLUDE" native/fex/CMakeLists.txt
           test -f native/fex/Fex.h
           test -f native/fex/Fex.cpp
           test -f native/fex/FexGuestMemory.cpp
           test -f native/fex/FexThread.cpp
+          test -f native/fex/FexPlatform.h
+          test -f native/fex/FexPlatform.cpp
+          grep -q "FexPlatform::initializeContext" native/fex/FexManager.cpp
+          grep -q "return false;" native/fex/FexManager.cpp
           git -C native/third_party/FEX rev-parse HEAD
 
       - name: Report actual build boundary
