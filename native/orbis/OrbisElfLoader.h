@@ -10,6 +10,7 @@ namespace OrbisElfLoader {
 // guest-image buffer. This is NOT a SELF decryptor and does not execute code.
 struct LoadedImage {
     std::uint64_t guestBase = 0;
+    std::uint64_t loadBias = 0;
     std::uint64_t entryPoint = 0;
     std::vector<std::uint8_t> memory;
     std::uint32_t loadSegments = 0;
