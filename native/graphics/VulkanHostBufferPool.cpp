@@ -33,12 +33,19 @@ std::size_t Pool::KeyHash::operator()(const Key& key) const noexcept {
     return std::hash<std::uint64_t>{}(mixed);
 }
 
-std::uint64_t Pool::handleValue(VkBuffer buffer) noexcept {
-    if constexpr (std::is_pointer_v<VkBuffer>) {
-        return static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(buffer));
+namespace {
+template <typename Handle>
+std::uint64_t toHandleValue(Handle handle) noexcept {
+    if constexpr (std::is_pointer_v<Handle>) {
+        return static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(handle));
     } else {
-        return static_cast<std::uint64_t>(buffer);
+        return static_cast<std::uint64_t>(handle);
     }
+}
+}
+
+std::uint64_t Pool::handleValue(VkBuffer buffer) noexcept {
+    return toHandleValue(buffer);
 }
 
 bool Pool::tryRent(const Key& key, Allocation& allocation) {
