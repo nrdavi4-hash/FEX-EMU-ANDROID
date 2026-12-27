@@ -7,7 +7,8 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
-import android.os.Bundle;\nimport android.view.View;
+import android.os.Bundle;
+import android.view.View;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
@@ -177,7 +178,7 @@ public final class MainActivity extends Activity {
     private void exportPkgMetadataAsync(Uri pkg,Uri folder){selectedInfo.setText("Exportando metadados PKG…");new Thread(()->{String result;try{result=PkgMetadataExporter.export(getContentResolver(),pkg,folder);}catch(Exception e){result="Falha na exportação: "+e.getMessage();}final String msg=result;runOnUiThread(()->selectedInfo.setText(msg));},"pkg-export").start();}
     private void inspectPfsAsync(Uri uri){selectedInfo.setText("Validando superbloco PFS…");new Thread(()->{String result;try{result=PfsSuperblockReader.inspect(getContentResolver(),uri);}catch(Exception e){result="PFS não validado: "+e.getMessage();}final String msg=result;runOnUiThread(()->selectedInfo.setText(msg));},"pfs-check").start();}
     private void launchGame(Game game){
-        selectedInfo.setText("GAME LAUNCHER\\nPreparando: "+game.title+"…");
+        selectedInfo.setText("GAME LAUNCHER\nPreparando: "+game.title+"…");
         new Thread(()->{
             String result;
             try(ParcelFileDescriptor pfd=getContentResolver().openFileDescriptor(Uri.parse(game.uri),"r")){
@@ -188,7 +189,7 @@ public final class MainActivity extends Activity {
             }
             final String report=result;
             runOnUiThread(()->{
-                selectedInfo.setText("JOGO: "+game.title+"\\n\\n"+report);
+                selectedInfo.setText("JOGO: "+game.title+"\n\n"+report);
                 Toast.makeText(this,report.startsWith("PREPARAÇÃO ELF CONCLUÍDA")?
                     "ELF preparado; execução ainda indisponível.":"Launcher finalizou a análise. Veja o diagnóstico.",Toast.LENGTH_LONG).show();
             });
