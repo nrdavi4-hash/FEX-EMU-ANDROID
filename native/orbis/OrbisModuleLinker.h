@@ -19,6 +19,7 @@ struct ModuleInfo {
 
 struct ExportAddress {
     std::string module;
+    std::string symbol;
     std::uint64_t value = 0;
     std::uint8_t type = 0;
 };
