@@ -11,10 +11,10 @@ jobs:
   debug-apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository and pinned FEX dependencies
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -40,19 +40,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes ninja-build python3
 
-      - name: Verify pinned FEX source and recursive dependencies
+      - name: Checkout pinned FEXCore and only required dependencies
         shell: bash
         run: |
           set -euo pipefail
+          git submodule update --init native/third_party/FEX
+          git -C native/third_party/FEX submodule update --init \
+            External/unordered_dense External/fmt External/xxhash
           expected="7a1cbc1257ac92980b51d440840c9d8eaf8575c3"
           actual="$(git -C native/third_party/FEX rev-parse HEAD)"
           echo "FEX revision: $actual"
           test "$actual" = "$expected"
-          git -C native/third_party/FEX submodule status --recursive
-          if git -C native/third_party/FEX submodule status --recursive | grep -q '^-'; then
-            echo "A required nested FEX submodule is not initialized."
-            exit 1
-          fi
+          test -f native/third_party/FEX/External/unordered_dense/CMakeLists.txt
+          test -f native/third_party/FEX/External/fmt/CMakeLists.txt
+          test -f native/third_party/FEX/External/xxhash/cmake_unofficial/CMakeLists.txt
 
       - name: Configure FEXCore for Android arm64-v8a
         shell: bash
