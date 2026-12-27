@@ -1,6 +1,5 @@
 package com.davi.fexemu;
 
-import android.app.Activity;
 import android.os.Debug;
 import android.os.Handler;
 import android.os.Looper;
@@ -15,7 +14,6 @@ import java.util.Locale;
  * FPS is explicitly the dashboard/UI frame cadence, not guest-game FPS.
  */
 public final class PerformanceHud implements Choreographer.FrameCallback {
-    private final Activity activity;
     private final TextView output;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean active;
@@ -64,8 +62,7 @@ public final class PerformanceHud implements Choreographer.FrameCallback {
         }
     };
 
-    public PerformanceHud(Activity activity, TextView output) {
-        this.activity = activity;
+    public PerformanceHud(TextView output) {
         this.output = output;
         output.setText("HUD aguardando início da atividade…");
     }
