@@ -17,18 +17,40 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
-      - name: Verify Android bridge sources
+
+      - name: Verify the pinned FEXCore public API used by Fex.cpp
         shell: bash
         run: |
           set -euo pipefail
-          test -f native/fex/FexManager.h
-          test -f native/fex/FexManager.cpp
-          test -f native/fex/FexGuestMemory.h
+          context="native/third_party/FEX/FEXCore/include/FEXCore/Core/Context.h"
+          syscalls="native/third_party/FEX/FEXCore/include/FEXCore/HLE/SyscallHandler.h"
+          test -f "$context"
+          test -f "$syscalls"
+          grep -q "CreateNewContext" "$context"
+          grep -q "virtual bool InitCore" "$context"
+          grep -q "virtual void ExecuteThread" "$context"
+          grep -q "virtual FEXCore::Core::InternalThreadState\* CreateThread" "$context"
+          grep -q "SetSignalDelegator" "$context"
+          grep -q "SetSyscallHandler" "$context"
+          grep -q "SetThunkHandler" "$context"
+          grep -q "virtual void HandleSyscall" "$syscalls"
+          grep -q "QueryGuestExecutableRange" "$syscalls"
+          grep -q "LookupExecutableFileSection" "$syscalls"
+
+      - name: Verify conditional APK integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q "add_library(fexcore_runtime STATIC Fex.cpp)" native/fex/CMakeLists.txt
+          grep -q "target_link_libraries(fexemu PRIVATE fexcore_runtime)" app/src/main/cpp/CMakeLists.txt
+          grep -q "FEXCORE_GENERATED_INCLUDE" native/fex/CMakeLists.txt
+          test -f native/fex/Fex.h
+          test -f native/fex/Fex.cpp
           test -f native/fex/FexGuestMemory.cpp
-          test -f native/fex/FexThread.h
           test -f native/fex/FexThread.cpp
-          test -f native/orbis/OrbisProcessManager.cpp
-          test -f app/src/main/cpp/CMakeLists.txt
           git submodule status
-          echo "Bridge source validation passed."
-          echo "This job does not claim to build or execute FEXCore."
+
+      - name: Report actual build boundary
+        run: |
+          echo "Pinned API and conditional APK wiring validated."
+          echo "This job does not build libFEXCore.so, implement Android signal/syscall services, or claim game execution."
