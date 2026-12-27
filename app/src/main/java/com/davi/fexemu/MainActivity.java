@@ -159,7 +159,29 @@ public final class MainActivity extends Activity {
         card.addView(text(name, 15, TEXT, true));
         card.addView(text(type + " • " + formatSize(size), 12, ACCENT, true), top(6));
         card.addView(text(detail, 12, MUTED, false), top(7));
+        if (lower.endsWith(".pkg")) inspectPkgAsync(uri, card);
         Toast.makeText(this, "Arquivo selecionado: " + name, Toast.LENGTH_SHORT).show();
+    }
+
+    private void inspectPkgAsync(Uri uri, LinearLayout card) {
+        TextView progress = text("Analisando cabeçalho e metadados PKG…", 12, ACCENT, false);
+        card.addView(progress, top(8));
+        Thread worker = new Thread(() -> {
+            try {
+                PkgMetadataReader.Result result = PkgMetadataReader.inspect(getContentResolver(), uri);
+                runOnUiThread(() -> {
+                    progress.setText("PKG válido • " + result.displayTitle()
+                            + (result.titleId.isEmpty() ? "" : "\\nTitle ID: " + result.titleId)
+                            + "\\nContent ID: " + (result.contentId.isEmpty() ? "não informado" : result.contentId)
+                            + "\\nEntradas: " + result.entryCount
+                            + "\\n" + result.note);
+                    selectedInfo.setText(selectedName + "\\nPKG analisado • " + formatSize(result.packageSize));
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> progress.setText("Falha na análise: " + e.getMessage()));
+            }
+        }, "pkg-metadata-reader");
+        worker.start();
     }
 
     private String queryName(Uri uri) {
