@@ -1,0 +1,1 @@
+{"schema_version":1,"guest_architecture":"x86_64","host_architecture":"aarch64","cpu_backend":"disabled","graphics_backend":"system_vulkan","rootfs_path":"","runtime_enabled":false}
