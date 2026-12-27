@@ -44,8 +44,8 @@ const char* elfTypeName(std::uint16_t type) {
 } // namespace
 
 std::string diagnostics() {
-    return "Orbis C++: módulo nativo carregado; pré-validação ELF64 ativa; "
-           "loader SELF/ELF, relocations, HLE e execução ainda não implementados.";
+    return "Orbis C++: pré-validação ELF64 e loader limitado de ELF simples disponíveis; "
+           "RELA relativa sem símbolos suportada; SELF, imports, HLE PS4 e execução x86-64 ainda não implementados.";
 }
 
 std::string inspectExecutableFd(int fd) {
