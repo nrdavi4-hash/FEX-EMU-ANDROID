@@ -98,6 +98,7 @@ bool loadPlainElf64(int fd, LoadedImage& output, std::string& error,
         error = "Overflow no endereço virtual ELF.";
         return false;
     }
+    output.loadBias = bias;
     output.guestBase = minVaddr + bias;
     output.entryPoint = eh.e_entry + bias;
     output.memory.assign(static_cast<std::size_t>(maxVaddr - minVaddr), 0);
@@ -157,7 +158,7 @@ bool loadPlainElf64(int fd, LoadedImage& output, std::string& error,
                 error = "Destino da relocation fora da imagem.";
                 return false;
             }
-            const std::uint64_t value = output.guestBase + static_cast<std::uint64_t>(rela.r_addend);
+            const std::uint64_t value = output.loadBias + static_cast<std::uint64_t>(rela.r_addend);
             std::memcpy(output.memory.data() + target, &value, sizeof(value));
             ++output.appliedRelocations;
         }
