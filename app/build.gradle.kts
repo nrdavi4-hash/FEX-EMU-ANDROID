@@ -5,6 +5,7 @@ plugins {
 android {
     namespace = "com.davi.fexemu"
     compileSdk = 36
+    buildToolsVersion = "34.0.0"
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
