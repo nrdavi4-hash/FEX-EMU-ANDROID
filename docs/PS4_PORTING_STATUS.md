@@ -46,3 +46,18 @@ Do not label PS4 support as implemented until the project can:
 - produce diagnostic logs and repeatable results on the target phone.
 
 This document is a roadmap, not a claim that PS4 game execution has been implemented.
+
+
+## Native Orbis groundwork (Android ARM64)
+
+The native C++ target now contains:
+
+- A bounded plain-ELF64 x86-64 image loader for unencrypted ET_EXEC/ET_DYN files.
+- Segment validation and copy into a host-side guest-image buffer, including zero-filled BSS.
+- A deliberately narrow RELA implementation: R_X86_64_RELATIVE with symbol index zero. Relocations requiring imported symbols are rejected rather than guessed.
+- An Orbis HLE NID registry that allows explicit handlers to be registered. Unknown NIDs return an ENOSYS-style sentinel; no PS4 library functions are falsely claimed to exist.
+- Vulkan physical-device and queue-family diagnostics for the Android driver.
+
+Not implemented: SELF decryption/unpacking, PKG/PFS mounting, Orbis dynamic imports and library resolution, PS4 syscall semantics, x86-64 instruction execution/JIT, PS4 GPU command processing, GCN shader translation, audio, threading ABI, or game compatibility. The ELF loader creates a bounded image buffer only; it does not transfer control to guest code.
+
+The existing Vulkan diagnostic only identifies the Android Vulkan device and queues. It is not a PS4 GCN-to-Vulkan translator. The Galaxy A17 Mali-G57 MC2 must be tested on-device; CI compilation is not a compatibility test.
