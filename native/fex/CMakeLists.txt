@@ -17,6 +17,13 @@ if(NOT EXISTS "${FEXCORE_FMT_INCLUDE}/fmt/format.h")
     message(FATAL_ERROR
         "FEXCore fmt headers are missing. Initialize the pinned FEX External/fmt submodule.")
 endif()
+
+set(FEXCORE_UNORDERED_DENSE_INCLUDE
+    "${FEXEMU_ROOT}/native/third_party/FEX/External/unordered_dense/include")
+if(NOT EXISTS "${FEXCORE_UNORDERED_DENSE_INCLUDE}/ankerl/unordered_dense.h")
+    message(FATAL_ERROR
+        "FEXCore unordered_dense headers are missing. Initialize the pinned FEX External/unordered_dense submodule.")
+endif()
 set(FEXCORE_LIBRARY
     "${FEXEMU_ROOT}/app/src/main/jniLibs/${ANDROID_ABI}/libFEXCore.so"
     CACHE FILEPATH "Prebuilt FEXCore shared library for this Android ABI")
@@ -58,6 +65,7 @@ target_include_directories(fexcore_runtime PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${FEXCORE_SOURCE_DIR}/include"
     "${FEXCORE_FMT_INCLUDE}"
+    "${FEXCORE_UNORDERED_DENSE_INCLUDE}"
     "${FEXCORE_GENERATED_INCLUDE}"
     "${FEXCORE_GENERATED_CONFIG_INCLUDE}")
 target_compile_features(fexcore_runtime PUBLIC cxx_std_20)
