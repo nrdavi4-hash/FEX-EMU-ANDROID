@@ -24,14 +24,14 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 
 public final class MainActivity extends Activity {
-    private static final int PICK_PKG=4101, PICK_BOOT=4102, PICK_COVER=4103;
+    private static final int PICK_PKG=4101, PICK_BOOT=4102, PICK_COVER=4103, PICK_PKG_FOLDER=4104, PICK_PFS=4105;
     private static final int BG=Color.rgb(8,12,23), PANEL=Color.rgb(20,28,46);
     private static final int TEXT=Color.rgb(241,245,255), MUTED=Color.rgb(151,165,190);
     private static final int ACCENT=Color.rgb(104,132,255);
     private final ArrayList<Game> games=new ArrayList<>();
     private LinearLayout root, gameRow;
     private TextView selectedInfo, runtimeInfo, orbisInfo;
-    private String coverTargetId="";
+    private String coverTargetId="";\n    private Uri pendingPkgExportUri;
 
     static { try { System.loadLibrary("fexemu"); } catch(Throwable ignored){} }
     private static native String nativeGetDiagnostics();
@@ -81,7 +81,7 @@ public final class MainActivity extends Activity {
         Button addPkg=button("＋   Adicionar jogo PKG"); root.addView(addPkg,top(10));
         addPkg.setOnClickListener(v->openPicker(PICK_PKG,"*/*"));
         Button addBoot=button("＋   Verificar ELF / boot.bin"); root.addView(addBoot,top(9));
-        addBoot.setOnClickListener(v->openPicker(PICK_BOOT,"*/*"));
+        addBoot.setOnClickListener(v->openPicker(PICK_BOOT,"*/*"));\n        Button checkPfs=button("＋   Verificar imagem PFS"); root.addView(checkPfs,top(9));\n        checkPfs.setOnClickListener(v->openPicker(PICK_PFS,"*/*"));
 
         LinearLayout selected=panel(); root.addView(selected,top(16));
         selected.addView(text("ARQUIVO / DIAGNÓSTICO",11,MUTED,true));
@@ -102,7 +102,7 @@ public final class MainActivity extends Activity {
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
         if(result!=RESULT_OK||data==null||data.getData()==null)return;
-        Uri uri=data.getData();
+        Uri uri=data.getData();\n        if(request==PICK_PKG_FOLDER){try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);}catch(Exception ignored){}if(pendingPkgExportUri==null){selectedInfo.setText("Selecione primeiro um PKG.");return;}exportPkgMetadataAsync(pendingPkgExportUri,uri);pendingPkgExportUri=null;return;}\n        if(request==PICK_PFS){inspectPfsAsync(uri);return;}
         try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
         if(request==PICK_COVER){
             Game g=findGame(coverTargetId);
@@ -133,7 +133,7 @@ public final class MainActivity extends Activity {
         },"pkg-library-reader").start();
     }
 
-    private void inspectBootNative(Uri uri,String name){
+    private void openFolderPicker(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);try{startActivityForResult(i,PICK_PKG_FOLDER);}catch(Exception e){selectedInfo.setText("Não foi possível abrir o seletor de pastas.");}}\n    private void exportPkgMetadataAsync(Uri pkg,Uri folder){selectedInfo.setText("Exportando metadados PKG…");new Thread(()->{String result;try{result=PkgMetadataExporter.export(getContentResolver(),pkg,folder);}catch(Exception e){result="Falha na exportação: "+e.getMessage();}final String msg=result;runOnUiThread(()->selectedInfo.setText(msg));},"pkg-export").start();}\n    private void inspectPfsAsync(Uri uri){selectedInfo.setText("Validando superbloco PFS…");new Thread(()->{String result;try{result=PfsSuperblockReader.inspect(getContentResolver(),uri);}catch(Exception e){result="PFS não validado: "+e.getMessage();}final String msg=result;runOnUiThread(()->selectedInfo.setText(msg));},"pfs-check").start();}\n    private void inspectBootNative(Uri uri,String name){
         selectedInfo.setText("Verificação Orbis nativa: "+name+"…");
         new Thread(()->{
             String output;
@@ -176,7 +176,7 @@ public final class MainActivity extends Activity {
         Button cover=smallButton("Adicionar / trocar capa"); card.addView(cover,top(9));
         cover.setOnClickListener(v->{coverTargetId=game.uri;openPicker(PICK_COVER,"image/*");});
         Button inspect=smallButton("Analisar PKG"); card.addView(inspect,top(6));
-        inspect.setOnClickListener(v->inspectPkgAsync(Uri.parse(game.uri),game));
+        inspect.setOnClickListener(v->inspectPkgAsync(Uri.parse(game.uri),game));\n        Button export=smallButton("Exportar metadados PKG"); card.addView(export,top(6));\n        export.setOnClickListener(v->{pendingPkgExportUri=Uri.parse(game.uri);openFolderPicker();});
         card.addView(text("EXECUÇÃO: loader Orbis ainda não implementado",10,Color.rgb(255,190,120),true),top(9));
         return card;
     }
