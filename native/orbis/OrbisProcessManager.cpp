@@ -35,11 +35,39 @@ RunReport runPlainElf(OrbisElfLoader::LoadedImage image, std::uint64_t budget) {
 
     OrbisGuestMemory::AddressSpace addressSpace;
     std::string error;
-    if (!addressSpace.map(image.guestBase, std::move(image.memory),
-                          OrbisGuestMemory::Read | OrbisGuestMemory::Write |
-                              OrbisGuestMemory::Execute, error)) {
-        report.state = "MEMORY_MAP_FAILED";
-        report.detail = error;
+    bool entryIsExecutable = false;
+    if (image.segments.empty()) {
+        report.state = "REJECTED";
+        report.detail = "ELF sem metadados de segmentos PT_LOAD.";
+        return report;
+    }
+    for (const auto& segment : image.segments) {
+        if (segment.memorySize == 0 ||
+            segment.memoryOffset > image.memory.size() ||
+            segment.memorySize > image.memory.size() - segment.memoryOffset) {
+            report.state = "REJECTED";
+            report.detail = "Metadados de segmento ELF fora dos limites da imagem.";
+            return report;
+        }
+        if ((segment.permissions & OrbisGuestMemory::Execute) != 0 &&
+            image.entryPoint >= segment.guestAddress &&
+            image.entryPoint - segment.guestAddress < segment.memorySize) {
+            entryIsExecutable = true;
+        }
+        std::vector<std::uint8_t> bytes(
+            image.memory.begin() + static_cast<std::ptrdiff_t>(segment.memoryOffset),
+            image.memory.begin() + static_cast<std::ptrdiff_t>(
+                segment.memoryOffset + segment.memorySize));
+        if (!addressSpace.map(segment.guestAddress, std::move(bytes),
+                              segment.permissions, error)) {
+            report.state = "MEMORY_MAP_FAILED";
+            report.detail = error;
+            return report;
+        }
+    }
+    if (!entryIsExecutable) {
+        report.state = "REJECTED";
+        report.detail = "Entry point não pertence a um segmento ELF executável.";
         return report;
     }
     if (!addressSpace.mapZeroed(StackBase, StackSize,
