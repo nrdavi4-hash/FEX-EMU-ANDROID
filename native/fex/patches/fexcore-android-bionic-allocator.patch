@@ -1,8 +1,7 @@
 diff --git a/FEXCore/Source/Utils/AllocatorHooks.cpp b/FEXCore/Source/Utils/AllocatorHooks.cpp
-index 0000000..0000000 100644
 --- a/FEXCore/Source/Utils/AllocatorHooks.cpp
 +++ b/FEXCore/Source/Utils/AllocatorHooks.cpp
-@@ -231,7 +231,15 @@ void* memalign(size_t align, size_t s) {
+@@ -231,6 +231,15 @@ void* memalign(size_t align, size_t s) {
  }
  void* valloc(size_t size) {
 +#if defined(__ANDROID__)
@@ -19,7 +18,7 @@ index 0000000..0000000 100644
  }
  int posix_memalign(void** r, size_t a, size_t s) {
    return ::posix_memalign(r, a, s);
-@@ -245,7 +253,15 @@ size_t malloc_usable_size(void* ptr) {
+@@ -245,7 +254,13 @@ size_t malloc_usable_size(void* ptr) {
    return ::malloc_usable_size(ptr);
  }
  void* aligned_alloc(size_t a, size_t s) {
