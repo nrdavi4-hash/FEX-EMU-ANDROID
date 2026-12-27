@@ -2,6 +2,10 @@
 
 #include <dlfcn.h>
 
+#ifdef FEXCORE_RUNTIME_LINKED
+#include "FexPlatform.h"
+#endif
+
 namespace FexManager {
 namespace {
 constexpr const char* kLibraryName = "libFEXCore.so";
@@ -14,21 +18,45 @@ bool isLibraryAvailable() {
     return true;
 }
 
+bool initializeContext() {
+#ifdef FEXCORE_RUNTIME_LINKED
+    return isLibraryAvailable() && FexPlatform::initializeContext();
+#else
+    return false;
+#endif
+}
+
+bool isContextInitialized() {
+#ifdef FEXCORE_RUNTIME_LINKED
+    return FexPlatform::isContextInitialized();
+#else
+    return false;
+#endif
+}
+
 bool isApiAvailable() {
-    // Do not hard-code a compiler-specific C++ mangled symbol. The upstream
-    // FEXCore API is a C++ interface; a stable C ABI bridge is still required.
+    // Context initialization is not guest execution. Keep this false until
+    // FexThread owns a real guest CPUState, mapped executable memory, and
+    // validated syscall/signal handling.
     return false;
 }
 
 std::string status() {
-    void* library = dlopen(kLibraryName, RTLD_NOW | RTLD_LOCAL);
-    if (library == nullptr) {
+    if (!isLibraryAvailable()) {
         return "FEXCore: libFEXCore.so não está empacotada para esta ABI; "
                "backend FEX indisponível.";
     }
-    dlclose(library);
-    return "FEXCore: biblioteca encontrada. API de contexto/thread ainda não "
-           "foi conectada; isso não significa que código x86-64 possa executar.";
+
+#ifdef FEXCORE_RUNTIME_LINKED
+    if (isContextInitialized()) {
+        return FexPlatform::diagnostics();
+    }
+    return "FEXCore: biblioteca e wrapper encontrados. Contexto ainda não "
+           "inicializado; execução de código convidado permanece desativada.";
+#else
+    return "FEXCore: biblioteca encontrada, mas o wrapper de contexto não foi "
+           "compilado para esta build.";
+#endif
 }
 
 } // namespace FexManager
