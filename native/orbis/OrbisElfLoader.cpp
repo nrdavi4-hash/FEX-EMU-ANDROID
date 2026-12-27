@@ -1,6 +1,7 @@
 #include "OrbisElfLoader.h"
 
 #include <elf.h>
+#include <algorithm>
 #include <cerrno>
 #include <cstring>
 #include <limits>
