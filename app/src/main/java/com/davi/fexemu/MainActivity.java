@@ -7,7 +7,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
-import android.os.Bundle;
+import android.os.Bundle;\nimport android.view.View;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
@@ -31,7 +31,7 @@ public final class MainActivity extends Activity {
     private static final int ACCENT=Color.rgb(104,132,255);
     private final ArrayList<Game> games=new ArrayList<>();
     private LinearLayout root, gameRow;
-    private TextView selectedInfo, runtimeInfo, orbisInfo;
+    private TextView selectedInfo, runtimeInfo, orbisInfo, performanceInfo;\n    private PerformanceHud performanceHud;\n    private boolean performanceHudVisible=true;
     private String coverTargetId="";
     private Uri pendingPkgExportUri;
 
@@ -97,7 +97,7 @@ public final class MainActivity extends Activity {
         runtimeInfo=text(safeDiagnostics(),12,TEXT,false); status.addView(runtimeInfo);
     }
 
-    private void openPicker(int request,String mime){
+    @Override protected void onResume(){ super.onResume(); if(performanceHud!=null) performanceHud.start(); }\n    @Override protected void onPause(){ if(performanceHud!=null) performanceHud.stop(); super.onPause(); }\n\n    private void openPicker(int request,String mime){
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType(request==PICK_COVER?"image/*":mime);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
