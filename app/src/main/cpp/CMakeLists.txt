@@ -13,6 +13,7 @@ set(FEXEMU_NATIVE_SOURCES
     "${FEXEMU_ROOT}/native/fex/FexManager.cpp"
     "${FEXEMU_ROOT}/native/orbis/OrbisRuntime.cpp"
     "${FEXEMU_ROOT}/native/orbis/OrbisElfLoader.cpp"
+    "${FEXEMU_ROOT}/native/orbis/OrbisModuleLinker.cpp"
     "${FEXEMU_ROOT}/native/orbis/OrbisHle.cpp"
 )
 add_library(fexemu SHARED native-lib.cpp ${FEXEMU_NATIVE_SOURCES})
