@@ -101,11 +101,36 @@ bool loadPlainElf64(int fd, LoadedImage& output, std::string& error,
     output.loadBias = bias;
     output.guestBase = minVaddr + bias;
     output.entryPoint = eh.e_entry + bias;
+    if (maxVaddr > std::numeric_limits<std::uint64_t>::max() - bias) {
+        error = "Overflow no limite superior dos segmentos ELF.";
+        return false;
+    }
     output.memory.assign(static_cast<std::size_t>(maxVaddr - minVaddr), 0);
 
     for (const auto& p : phdrs) {
         if (p.p_type != PT_LOAD || p.p_memsz == 0) continue;
+        if (p.p_vaddr > std::numeric_limits<std::uint64_t>::max() - bias ||
+            p.p_memsz > std::numeric_limits<std::size_t>::max()) {
+            output = {};
+            error = "Endereço ou tamanho de segmento ELF não representável.";
+            return false;
+        }
         const std::size_t destination = static_cast<std::size_t>(p.p_vaddr - minVaddr);
+        std::uint8_t permissions = 0;
+        if (p.p_flags & PF_R) permissions |= 1;
+        if (p.p_flags & PF_W) permissions |= 2;
+        if (p.p_flags & PF_X) permissions |= 4;
+        if (permissions == 0) {
+            output = {};
+            error = "Segmento PT_LOAD sem permissões R/W/X.";
+            return false;
+        }
+        output.segments.push_back(LoadedSegment{
+            static_cast<std::uint64_t>(p.p_vaddr) + bias,
+            destination,
+            static_cast<std::size_t>(p.p_memsz),
+            permissions
+        });
         if (p.p_filesz && !readAt(fd, output.memory.data() + destination,
                                   static_cast<std::size_t>(p.p_filesz), p.p_offset)) {
             output = {};
