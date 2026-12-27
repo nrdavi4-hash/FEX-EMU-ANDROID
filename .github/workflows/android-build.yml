@@ -55,11 +55,55 @@ jobs:
           test -f native/third_party/FEX/External/fmt/CMakeLists.txt
           test -f native/third_party/FEX/External/xxhash/cmake_unofficial/CMakeLists.txt
 
-      - name: Apply Android Bionic allocator compatibility patch
+      - name: Apply Android Bionic allocator compatibility changes
         shell: bash
         run: |
           set -euo pipefail
-          git -C native/third_party/FEX apply "$GITHUB_WORKSPACE/native/fex/patches/fexcore-android-bionic-allocator.patch"
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("native/third_party/FEX/FEXCore/Source/Utils/AllocatorHooks.cpp")
+          source = path.read_text()
+
+          old_valloc = "  return ::valloc(size);"
+          new_valloc = """#if defined(__ANDROID__)
+            void* ptr = nullptr;
+            const long page_size = ::sysconf(_SC_PAGESIZE);
+            if (page_size <= 0 ||
+                ::posix_memalign(&ptr, static_cast<size_t>(page_size), size) != 0) {
+              return nullptr;
+            }
+            return ptr;
+          #else
+            return ::valloc(size);
+          #endif"""
+
+          old_aligned = "  return ::aligned_alloc(a, s);"
+          new_aligned = """#if defined(__ANDROID__)
+            if (a < sizeof(void*) || (a & (a - 1)) != 0 || s % a != 0) {
+              return nullptr;
+            }
+            void* ptr = nullptr;
+            return ::posix_memalign(&ptr, a, s) == 0 ? ptr : nullptr;
+          #else
+            return ::aligned_alloc(a, s);
+          #endif"""
+
+          if source.count(old_valloc) != 1:
+              raise SystemExit("Expected exactly one valloc call; refusing unsafe edit")
+          if source.count(old_aligned) != 1:
+              raise SystemExit("Expected exactly one aligned_alloc call; refusing unsafe edit")
+
+          source = source.replace(old_valloc, new_valloc, 1)
+          source = source.replace(old_aligned, new_aligned, 1)
+          path.write_text(source)
+
+          check = path.read_text()
+          assert "defined(__ANDROID__)" in check
+          assert "return ::valloc(size);" in check
+          assert "return ::aligned_alloc(a, s);" in check
+          print("Android Bionic allocator compatibility applied and verified.")
+          PY
           git -C native/third_party/FEX diff --check
           grep -q 'defined(__ANDROID__)' native/third_party/FEX/FEXCore/Source/Utils/AllocatorHooks.cpp
 
