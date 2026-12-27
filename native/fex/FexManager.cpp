@@ -5,33 +5,30 @@
 namespace FexManager {
 namespace {
 constexpr const char* kLibraryName = "libFEXCore.so";
-// FEXCore::Context::Context::CreateNewContext(HostFeatures const&)
-constexpr const char* kCreateContextSymbol =
-    "_ZN7FEXCore7Context7Context15CreateNewContextERKNS_12HostFeaturesE";
+}
+
+bool isLibraryAvailable() {
+    void* library = dlopen(kLibraryName, RTLD_NOW | RTLD_LOCAL);
+    if (library == nullptr) return false;
+    dlclose(library);
+    return true;
 }
 
 bool isApiAvailable() {
-    void* library = dlopen(kLibraryName, RTLD_NOW | RTLD_LOCAL);
-    if (library == nullptr) return false;
-
-    const bool found = dlsym(library, kCreateContextSymbol) != nullptr;
-    dlclose(library);
-    return found;
+    // Do not hard-code a compiler-specific C++ mangled symbol. The upstream
+    // FEXCore API is a C++ interface; a stable C ABI bridge is still required.
+    return false;
 }
 
 std::string status() {
     void* library = dlopen(kLibraryName, RTLD_NOW | RTLD_LOCAL);
     if (library == nullptr) {
-        return "FEXCore: libFEXCore.so não está empacotada no APK; backend x86-64 indisponível.";
+        return "FEXCore: libFEXCore.so não está empacotada para esta ABI; "
+               "backend FEX indisponível.";
     }
-
-    const bool found = dlsym(library, kCreateContextSymbol) != nullptr;
     dlclose(library);
-
-    if (!found) {
-        return "FEXCore: biblioteca encontrada, mas API CreateNewContext não exportada; ABI incompatível.";
-    }
-
-    return "FEXCore: biblioteca e API pública detectadas; criação de contexto, memória convidada, syscalls e execução ainda não conectadas.";
+    return "FEXCore: biblioteca encontrada. API de contexto/thread ainda não "
+           "foi conectada; isso não significa que código x86-64 possa executar.";
 }
+
 } // namespace FexManager
