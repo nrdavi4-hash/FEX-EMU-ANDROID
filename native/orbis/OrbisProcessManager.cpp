@@ -1,17 +1,27 @@
 #include "OrbisProcessManager.h"
 #include "X64Interpreter.h"
 #include <atomic>
+#include <mutex>
 #include <sstream>
 #include <vector>
 
 namespace OrbisProcessManager {
 namespace {
 std::atomic<std::uint64_t> nextPid{1};
+// Single-session guard adapted from SharpEmu ARM64 GameSession.cs.
+std::mutex activeProcessMutex;
 constexpr std::uint64_t StackBase=0x700000000000ULL;
 constexpr std::size_t StackSize=1024*1024;
 }
 RunReport runPlainElf(OrbisElfLoader::LoadedImage image,std::uint64_t budget){
-    RunReport report;report.processId=nextPid.fetch_add(1);
+    RunReport report;
+    std::unique_lock<std::mutex> sessionLock(activeProcessMutex, std::try_to_lock);
+    if (!sessionLock.owns_lock()) {
+        report.state = "BUSY";
+        report.detail = "Já existe um processo convidado em execução.";
+        return report;
+    }
+    report.processId=nextPid.fetch_add(1);
     if(image.memory.empty()||image.entryPoint<image.guestBase||
        image.entryPoint-image.guestBase>=image.memory.size()){
         report.state="REJECTED";report.detail="Imagem/entry point inválido";return report;
