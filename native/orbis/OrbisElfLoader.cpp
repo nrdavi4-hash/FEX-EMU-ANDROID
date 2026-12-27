@@ -81,8 +81,8 @@ bool loadPlainElf64(int fd, LoadedImage& output, std::string& error,
             return false;
         }
         if (p.p_memsz == 0) continue;
-        minVaddr = std::min(minVaddr, p.p_vaddr);
-        maxVaddr = std::max(maxVaddr, p.p_vaddr + p.p_memsz);
+        minVaddr = std::min(minVaddr, static_cast<std::uint64_t>(p.p_vaddr));
+        maxVaddr = std::max(maxVaddr, static_cast<std::uint64_t>(p.p_vaddr + p.p_memsz));
     }
     if (minVaddr == std::numeric_limits<std::uint64_t>::max() || maxVaddr <= minVaddr ||
         maxVaddr - minVaddr > maxImageBytes || maxVaddr - minVaddr > std::numeric_limits<std::size_t>::max()) {
