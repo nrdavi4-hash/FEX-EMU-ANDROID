@@ -8,6 +8,15 @@ endif()
 set(FEXCORE_SOURCE_DIR
     "${FEXEMU_ROOT}/native/third_party/FEX/FEXCore"
     CACHE PATH "Pinned upstream FEXCore source directory")
+
+# FEXCore public headers include fmt headers from the pinned External/fmt
+# submodule. The Android workflow initializes this dependency explicitly.
+set(FEXCORE_FMT_INCLUDE
+    "${FEXEMU_ROOT}/native/third_party/FEX/External/fmt/include")
+if(NOT EXISTS "${FEXCORE_FMT_INCLUDE}/fmt/format.h")
+    message(FATAL_ERROR
+        "FEXCore fmt headers are missing. Initialize the pinned FEX External/fmt submodule.")
+endif()
 set(FEXCORE_LIBRARY
     "${FEXEMU_ROOT}/app/src/main/jniLibs/${ANDROID_ABI}/libFEXCore.so"
     CACHE FILEPATH "Prebuilt FEXCore shared library for this Android ABI")
@@ -48,6 +57,7 @@ add_library(fexcore_runtime STATIC Fex.cpp)
 target_include_directories(fexcore_runtime PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${FEXCORE_SOURCE_DIR}/include"
+    "${FEXCORE_FMT_INCLUDE}"
     "${FEXCORE_GENERATED_INCLUDE}"
     "${FEXCORE_GENERATED_CONFIG_INCLUDE}")
 target_compile_features(fexcore_runtime PUBLIC cxx_std_20)
