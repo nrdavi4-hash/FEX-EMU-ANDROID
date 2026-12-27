@@ -1,18 +1,33 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(fexemu LANGUAGES C CXX)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-add_library(fexemu SHARED
- native-lib.cpp
- ../../../../../native/box64/Box64Manager.cpp
- ../../../../../native/cpu/CpuDispatcher.cpp
- ../../../../../native/system/LinuxSyscalls.cpp
- ../../../../../native/memory/MemoryManager.cpp
- ../../../../../native/graphics/VulkanRenderer.cpp
- ../../../../../native/fex/FexManager.cpp)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# CMakeLists.txt lives at app/src/main/cpp; go up four levels to repo root.
+get_filename_component(FEXEMU_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
+
+set(FEXEMU_NATIVE_SOURCES
+    "${FEXEMU_ROOT}/native/box64/Box64Manager.cpp"
+    "${FEXEMU_ROOT}/native/cpu/CpuDispatcher.cpp"
+    "${FEXEMU_ROOT}/native/system/LinuxSyscalls.cpp"
+    "${FEXEMU_ROOT}/native/memory/MemoryManager.cpp"
+    "${FEXEMU_ROOT}/native/graphics/VulkanRenderer.cpp"
+    "${FEXEMU_ROOT}/native/fex/FexManager.cpp"
+)
+
+add_library(fexemu SHARED native-lib.cpp ${FEXEMU_NATIVE_SOURCES})
+
 target_include_directories(fexemu PRIVATE
- ../../../../../native/box64 ../../../../../native/cpu ../../../../../native/system
- ../../../../../native/memory ../../../../../native/graphics ../../../../../native/fex)
-find_library(log-lib log)
-find_library(vulkan-lib vulkan)
+    "${FEXEMU_ROOT}/native/box64"
+    "${FEXEMU_ROOT}/native/cpu"
+    "${FEXEMU_ROOT}/native/system"
+    "${FEXEMU_ROOT}/native/memory"
+    "${FEXEMU_ROOT}/native/graphics"
+    "${FEXEMU_ROOT}/native/fex"
+)
+
+find_library(log-lib log REQUIRED)
+find_library(vulkan-lib vulkan REQUIRED)
 target_link_libraries(fexemu PRIVATE ${log-lib} ${vulkan-lib})

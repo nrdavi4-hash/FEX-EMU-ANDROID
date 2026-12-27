@@ -2,16 +2,26 @@
 
 Android ARM64 launcher and integration workspace for x86-64 Linux user-space translation.
 
-> Status: bootstrap scaffold. This repository does not yet contain a working FEX/Box64 runtime, a Linux rootfs, or game compatibility guarantees.
+> **Status: bootstrap / early integration.** This repository is not yet a working PC-game emulator. It does not currently launch x86-64 processes, include a configured Linux rootfs, integrate FEXCore, or provide Windows/Wine game support.
 
-## Architecture
-- Android app: Java UI and JNI boundary.
-- Native layer: C++20 diagnostics, ELF inspection and runtime orchestration interfaces.
-- Linux guest: PRoot/rootfs integration is a separate runtime task.
-- CPU translation: Box64 and FEX are upstream projects and must be built for the target environment.
-- Graphics: Vulkan is queried from Android's system driver. Mali support must be validated on-device; Adreno Turnip drivers are not a Mali solution.
+## Current structure
+- Android Java app and JNI diagnostics.
+- C++20 native layer.
+- Box64 and FEX pinned as Git submodules.
+- Basic ELF architecture inspection.
+- Initial Vulkan loader diagnostics.
+- Box64 Linux ARM64 build helper and runtime integration notes.
 
-## Build
-Open the repository in Android Studio/AndroidIDE with Android SDK, NDK and CMake installed. Build the `:app` module. The current app is a diagnostic scaffold, not an x86-64 emulator.
+## Build the Android diagnostic APK
+Use Android SDK, NDK and CMake 3.22.1, then build the `:app` module in Android Studio/AndroidIDE. This builds the diagnostic shell only.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+## Build Box64
+Run `bash scripts/init-submodules.sh`, then run `bash scripts/build-box64.sh` from an ARM64 Linux distribution with glibc (such as an ARM64 PRoot distro). The script is not intended for native Termux.
+
+Read [docs/BOX64_RUNTIME.md](docs/BOX64_RUNTIME.md) before attempting runtime setup.
+
+## Mali GPU
+The Android device's vendor Vulkan driver is the starting point for Mali. Adreno Turnip drivers are not a Mali driver. Linux guest graphics still needs a separate, tested graphics bridge.
+
+## Honest compatibility status
+No game compatibility is claimed until a real x86-64 Linux test binary is launched successfully, followed by documented tests for each game and graphics path.
