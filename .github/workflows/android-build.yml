@@ -182,9 +182,12 @@ jobs:
           LLVM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
           LIB="build/fexcore-android/artifacts/libFEXCore.so"
           test -s "$LIB"
-          "$LLVM/llvm-readelf" -h "$LIB" | grep -q "Machine:.*AArch64"
-          "$LLVM/llvm-nm" -D --defined-only "$LIB" | grep -q "CreateNewContext"
-          if "$LLVM/llvm-readelf" -d "$LIB" | grep -q "GLIBC"; then
+          "$LLVM/llvm-readelf" -h "$LIB" > /tmp/fex_header.txt
+          grep -q "Machine:.*AArch64" /tmp/fex_header.txt
+          "$LLVM/llvm-nm" -D --defined-only "$LIB" > /tmp/fex_symbols.txt
+          grep -q "CreateNewContext" /tmp/fex_symbols.txt
+          "$LLVM/llvm-readelf" -d "$LIB" > /tmp/fex_dynamic.txt
+          if grep -q "GLIBC" /tmp/fex_dynamic.txt; then
             echo "Unexpected glibc dependency in Android FEXCore library."
             exit 1
           fi
@@ -211,7 +214,8 @@ jobs:
           set -euo pipefail
           APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK"
-          unzip -l "$APK" | grep -q "lib/arm64-v8a/libFEXCore.so"
+          unzip -l "$APK" > /tmp/apk_files.txt
+          grep -q "lib/arm64-v8a/libFEXCore.so" /tmp/apk_files.txt
           echo "APK contains lib/arm64-v8a/libFEXCore.so"
 
       - name: Upload APK
