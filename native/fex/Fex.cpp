@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+#include <atomic>
+
 #include "Fex.h"
 
 #include <FEXCore/Core/Context.h>
