@@ -1,0 +1,83 @@
+name: Bachata ARM64 runtime build
+
+on:
+  push:
+    branches: [integration/shadps4-upstream-reference]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-runtime:
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie
+    timeout-minutes: 180
+    steps:
+      - name: Install checkout prerequisites
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends ca-certificates git
+
+      - name: Checkout project
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Fetch pinned ARM64 shadPS4 core
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule update --init --recursive shadPS4
+          expected="be6bc2e9c60799e071dd2fafa6216e8d80ec619c"
+          actual="$(git -C shadPS4 rev-parse HEAD)"
+          echo "shadPS4 ARM64 revision: $actual"
+          test "$actual" = "$expected"
+
+      - name: Install reproducible Debian ARM64 cross-build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd shadPS4
+          bash runtime/scripts/install-debian-runtime-deps.sh
+
+      - name: Build ARM64 shadPS4 and managed Debian runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd shadPS4
+          bash runtime/scripts/build-runtime-debian.sh
+
+      - name: Verify generated runtime package
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUNTIME="shadPS4/android/BachataS4/app/src/main/assets/runtime"
+          ZIP="$RUNTIME/runtime.zip"
+          MANIFEST="$RUNTIME/manifest.json"
+          BINARY="shadPS4/runtime/build/shadps4-arm64-stage/bin/shadps4-arm64"
+          test -s "$ZIP"
+          test -s "$MANIFEST"
+          test -s "$BINARY"
+          grep -q '"distribution": "debian"' "$MANIFEST"
+          readelf -h "$BINARY" > /tmp/shadps4-elf.txt
+          grep -Eq 'Class:[[:space:]]+ELF64' /tmp/shadps4-elf.txt
+          grep -Eq 'Machine:[[:space:]]+AArch64' /tmp/shadps4-elf.txt
+          sha256sum "$ZIP" "$MANIFEST" "$BINARY"
+          echo "BUILD_STAGE=ARM64_GLIBC_RUNTIME_PACKAGE_READY"
+          echo "ANDROID_NDK_APK=NOT_BUILT"
+          echo "MALI_DEVICE_TEST=NOT_RUN"
+
+      - name: Upload ARM64 runtime package and build evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: bachata-arm64-glibc-runtime
+          if-no-files-found: error
+          path: |
+            shadPS4/android/BachataS4/app/src/main/assets/runtime/runtime.zip
+            shadPS4/android/BachataS4/app/src/main/assets/runtime/manifest.json
+            shadPS4/runtime/build/shadps4-arm64-stage/bin/shadps4-arm64
+            shadPS4/runtime/build/shadps4-arm64-stage/needed.txt
+            shadPS4/runtime/build/fexcore-smoke-stage/bin/fexcore-smoke
+            shadPS4/runtime/build/fexcore-smoke-stage/bin/fexcore-guest-harness
