@@ -40,6 +40,7 @@ target_include_directories(fexemu PRIVATE
     "${FEXEMU_ROOT}/native/fex"
     "${FEXEMU_ROOT}/native/orbis"
     "${FEXEMU_ROOT}/native/launcher"
+    "${FEXEMU_ROOT}/native/third_party/fmt/include"
 )
 
 # The FEXCore wrapper is compiled and linked only when the matching Android
