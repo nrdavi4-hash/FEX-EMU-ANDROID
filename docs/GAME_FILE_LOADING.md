@@ -1,35 +1,44 @@
-# Game file library and loading status
+# PKG reader, ELF inspection, and PS4 runtime status
 
-## Implemented in the Android app
+## Implemented
 
-- Dark native Android library screen.
-- Android Storage Access Framework picker for user-selected files.
-- Read-only identification by filename extension: `.pkg` and `boot.bin`.
-- Display name and file size.
-- Explicit status text so file selection is not confused with game execution.
+### Read-only PS4 PKG metadata reader
+`PkgMetadataReader.java` validates the PS4 PKG magic, bounds-checks the header and entry table, locates the `param.sfo` entry (when present and readable), and parses basic SFO values such as `TITLE` and `TITLE_ID`.
 
-## Not implemented
+Safety and scope:
+- Does not modify the source package.
+- Does not decrypt encrypted package entries or the PFS image.
+- Does not install packages.
+- Does not extract game content.
+- Does not launch games.
+- Rejects invalid offsets, oversized entry tables, and out-of-range metadata.
 
-This screen does not install, decrypt, unpack, patch, boot, or execute a PlayStation game.
+### ELF64 preflight inspector
+`OrbisElfInspector.java` checks a selected `.bin` file for a plain ELF64 little-endian x86-64 header and validates its program-header table and PT_LOAD file ranges.
 
-### PKG
+This is structural inspection only. A PS4 executable may be wrapped in SELF and require additional processing. A file named `boot.bin` is not automatically a PS4 executable; its producer and exact format must be specified.
 
-A PKG is a package/container format. Supporting it requires a correct package parser and installer workflow, content metadata handling, and the corresponding console operating-system services. Selecting a PKG is not equivalent to launching a game.
+## Not implemented: Orbis loader and game execution
 
-### boot.bin
+The project still has no working PS4 runtime. The ELF inspector does not:
+- map guest segments into an emulated address space;
+- apply PS4-specific relocations;
+- load SELF containers;
+- resolve Orbis imports or system libraries;
+- implement the Orbis kernel/HLE and process/thread services;
+- provide CPU translation for the guest code;
+- translate PS4 AMD GPU command streams and shaders to Android Vulkan;
+- provide PS4 audio, input, filesystem, and application services.
 
-The name `boot.bin` is not enough to identify a universal PS4 boot image format. Before implementing a loader, the project must define the exact source, platform, binary format, expected header, architecture, and entry-point contract. This app deliberately does not execute arbitrary binary data.
+The existing Box64 and Wine scaffolding does not replace these components. Box64 is not a PS4 CPU/runtime emulator, and Wine does not implement Orbis.
 
-### PS4 execution requirements
+## Required next milestones
 
-A real PS4-compatible runtime needs, at minimum, an Orbis ELF loader, kernel and system-library HLE, memory and thread primitives, filesystem and app services, CPU translation, GPU command/shader translation to the Android Vulkan driver, audio/input services, and device validation. Box64 and Wine do not provide those PS4 components.
+1. Build unit tests with synthetic PKG and SFO fixtures, including malformed and truncated inputs.
+2. Compare metadata parsing against independently verified, legally obtained test fixtures.
+3. Specify the exact `boot.bin` producer and binary format before adding a loader for it.
+4. Evaluate a real PS4 core's Android/ARM64 portability and its dependencies before attempting integration.
+5. Implement and test Orbis loader, HLE, CPU and GPU backends as separate subsystems.
+6. Enable a Play action only after a complete runtime can boot a known-compatible test title.
 
-## Next engineering milestones
-
-1. Specify and test a read-only PKG metadata parser against legally obtained test packages.
-2. Define precisely what `boot.bin` means for this project and document its binary format.
-3. Design a separate Orbis runtime interface; keep it disabled until a real implementation exists.
-4. Add a test suite for malformed, truncated, oversized, and unsupported files.
-5. Only enable a Play action after a compatible runtime is integrated and tested.
-
-No game compatibility is claimed by this UI.
+No PS4 game execution or device compatibility is claimed by the current build.
