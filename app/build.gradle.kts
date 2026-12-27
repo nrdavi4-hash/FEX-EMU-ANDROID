@@ -9,7 +9,14 @@ android {
   versionCode = 1
   versionName = "0.1.0-bootstrap"
   ndk { abiFilters += "arm64-v8a" }
-  externalNativeBuild { cmake { cppFlags += "-std=c++20"; arguments += "-DANDROID_STL=c++_shared" } }
+  externalNativeBuild {
+   cmake {
+    cppFlags += "-std=c++20"
+    arguments += "-DANDROID_STL=c++_shared"
+    arguments += "-DFEXCORE_GENERATED_INCLUDE=${rootProject.projectDir}/build/fexcore-android/include"
+    arguments += "-DFEXCORE_GENERATED_CONFIG_INCLUDE=${rootProject.projectDir}/build/fexcore-android/generated"
+   }
+  }
  }
  externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
 }
