@@ -1,9 +1,6 @@
 [submodule "native/third_party/box64"]
- path = native/third_party/box64
- url = https://github.com/ptitSeb/box64.git
+	path = native/third_party/box64
+	url = https://github.com/ptitSeb/box64.git
 [submodule "native/third_party/FEX"]
- path = native/third_party/FEX
- url = https://github.com/FEX-Emu/FEX.git
-[submodule "native/third_party/mesa"]
- path = native/third_party/mesa
- url = https://gitlab.freedesktop.org/mesa/mesa.git
+	path = native/third_party/FEX
+	url = https://github.com/FEX-Emu/FEX.git
