@@ -14,3 +14,6 @@
 O PFS principal de PKGs PS4 é criptografado e assinado. Esta etapa não descriptografa o PFS, não monta o filesystem, não instala jogos e não executa código. Entradas criptografadas, licenças e chaves são ignoradas. Para validar o superbloco, selecione uma imagem PFS que já esteja decodificada por meios autorizados.
 
 A compilação Android verifica o APK, não a compatibilidade com jogos nem com a GPU Mali.
+
+
+Build automation: este documento acompanha a validação do workflow Android do repositório.
