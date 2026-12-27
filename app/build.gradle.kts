@@ -25,6 +25,7 @@ android {
                 arguments += "-DANDROID_STL=c++_shared"
                 arguments += "-DFEXCORE_GENERATED_INCLUDE=${rootProject.projectDir}/build/fexcore-android/include"
                 arguments += "-DFEXCORE_GENERATED_CONFIG_INCLUDE=${rootProject.projectDir}/build/fexcore-android/generated"
+                arguments += "-I${projectDir}/native/third_party/fmt/include"
             }
         }
     }
@@ -36,3 +37,4 @@ android {
         }
     }
 }
+
