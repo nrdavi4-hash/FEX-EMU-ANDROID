@@ -11,6 +11,7 @@ set(FEXEMU_NATIVE_SOURCES
     "${FEXEMU_ROOT}/native/system/LinuxSyscalls.cpp"
     "${FEXEMU_ROOT}/native/memory/MemoryManager.cpp"
     "${FEXEMU_ROOT}/native/graphics/VulkanRenderer.cpp"
+    "${FEXEMU_ROOT}/native/graphics/VulkanHostBufferPool.cpp"
     "${FEXEMU_ROOT}/native/fex/FexManager.cpp"
     "${FEXEMU_ROOT}/native/orbis/OrbisRuntime.cpp"
     "${FEXEMU_ROOT}/native/orbis/OrbisProcessManager.cpp"
