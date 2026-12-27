@@ -39,6 +39,7 @@ public final class MainActivity extends Activity {
     private static native String nativeGetDiagnostics();
     private static native String nativeGetOrbisStatus();
     private static native String nativeInspectOrbisFd(int fd);
+    private static native String nativeLaunchGameFd(int fd);
 
     private static final class Game {
         String uri,name,title,titleId,contentId,coverUri;
@@ -154,6 +155,25 @@ public final class MainActivity extends Activity {
     private void openFolderPicker(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);try{startActivityForResult(i,PICK_PKG_FOLDER);}catch(Exception e){selectedInfo.setText("Não foi possível abrir o seletor de pastas.");}}
     private void exportPkgMetadataAsync(Uri pkg,Uri folder){selectedInfo.setText("Exportando metadados PKG…");new Thread(()->{String result;try{result=PkgMetadataExporter.export(getContentResolver(),pkg,folder);}catch(Exception e){result="Falha na exportação: "+e.getMessage();}final String msg=result;runOnUiThread(()->selectedInfo.setText(msg));},"pkg-export").start();}
     private void inspectPfsAsync(Uri uri){selectedInfo.setText("Validando superbloco PFS…");new Thread(()->{String result;try{result=PfsSuperblockReader.inspect(getContentResolver(),uri);}catch(Exception e){result="PFS não validado: "+e.getMessage();}final String msg=result;runOnUiThread(()->selectedInfo.setText(msg));},"pfs-check").start();}
+    private void launchGame(Game game){
+        selectedInfo.setText("GAME LAUNCHER\\nPreparando: "+game.title+"…");
+        new Thread(()->{
+            String result;
+            try(ParcelFileDescriptor pfd=getContentResolver().openFileDescriptor(Uri.parse(game.uri),"r")){
+                if(pfd==null) throw new IllegalStateException("Não foi possível abrir o arquivo PKG.");
+                result=nativeLaunchGameFd(pfd.getFd());
+            }catch(Throwable e){
+                result="Falha ao iniciar o fluxo do launcher: "+e.getMessage();
+            }
+            final String report=result;
+            runOnUiThread(()->{
+                selectedInfo.setText("JOGO: "+game.title+"\\n\\n"+report);
+                Toast.makeText(this,report.startsWith("PREPARAÇÃO ELF CONCLUÍDA")?
+                    "ELF preparado; execução ainda indisponível.":"Launcher finalizou a análise. Veja o diagnóstico.",Toast.LENGTH_LONG).show();
+            });
+        },"fex-game-launcher").start();
+    }
+
     private void inspectBootNative(Uri uri,String name){
         selectedInfo.setText("Classificando SELF / ELF: "+name+"…");
         new Thread(()->{
@@ -202,10 +222,7 @@ public final class MainActivity extends Activity {
         Button cover=smallButton("Adicionar / trocar capa"); card.addView(cover,top(9));
         cover.setOnClickListener(v->{coverTargetId=game.uri;openPicker(PICK_COVER,"image/*");});
         Button play=smallButton("▶  Jogar"); card.addView(play,top(6));
-        play.setOnClickListener(v->{
-            selectedInfo.setText("INÍCIO NÃO DISPONÍVEL\n\nO PKG foi importado, mas este projeto ainda não possui execução de código PS4. Faltam o carregador Orbis completo, CPU x86-64, bibliotecas de sistema e suporte gráfico. A leitura de metadados não inicia o jogo.");
-            Toast.makeText(this,"Execução de jogos PS4 ainda não implementada.",Toast.LENGTH_LONG).show();
-        });
+        play.setOnClickListener(v->launchGame(game));
         Button inspect=smallButton("Analisar PKG"); card.addView(inspect,top(6));
         inspect.setOnClickListener(v->inspectPkgAsync(Uri.parse(game.uri),game));
         Button export=smallButton("Exportar metadados PKG"); card.addView(export,top(6));

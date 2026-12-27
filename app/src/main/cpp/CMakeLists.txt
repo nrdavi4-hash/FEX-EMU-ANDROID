@@ -16,6 +16,7 @@ set(FEXEMU_NATIVE_SOURCES
     "${FEXEMU_ROOT}/native/orbis/OrbisModuleLinker.cpp"
     "${FEXEMU_ROOT}/native/orbis/OrbisElfRelocator.cpp"
     "${FEXEMU_ROOT}/native/orbis/OrbisHle.cpp"
+    "${FEXEMU_ROOT}/native/launcher/GameLauncher.cpp"
 )
 add_library(fexemu SHARED native-lib.cpp ${FEXEMU_NATIVE_SOURCES})
 target_include_directories(fexemu PRIVATE
@@ -26,6 +27,7 @@ target_include_directories(fexemu PRIVATE
     "${FEXEMU_ROOT}/native/graphics"
     "${FEXEMU_ROOT}/native/fex"
     "${FEXEMU_ROOT}/native/orbis"
+    "${FEXEMU_ROOT}/native/launcher"
 )
 find_library(log-lib log REQUIRED)
 find_library(vulkan-lib vulkan REQUIRED)

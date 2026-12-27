@@ -3,6 +3,7 @@
 #include "Box64Manager.h"
 #include "VulkanRenderer.h"
 #include "OrbisRuntime.h"
+#include "GameLauncher.h"
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_davi_fexemu_MainActivity_nativeGetDiagnostics(JNIEnv* env, jclass) {
@@ -24,4 +25,10 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_com_davi_fexemu_Box64Bridge_getRuntimeStatus(JNIEnv* env, jclass) {
     const std::string status = Box64Manager::status();
     return env->NewStringUTF(status.c_str());
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_davi_fexemu_MainActivity_nativeLaunchGameFd(JNIEnv* env, jclass, jint fd) {
+    const std::string result = GameLauncher::prepareFileDescriptor(static_cast<int>(fd));
+    return env->NewStringUTF(result.c_str());
 }
