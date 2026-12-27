@@ -2,6 +2,7 @@ plugins { id("com.android.application") }
 android {
  namespace = "com.davi.fexemu"
  compileSdk = 36
+ ndkVersion = "29.0.14206865"
  defaultConfig {
   applicationId = "com.davi.fexemu"
   minSdk = 26
