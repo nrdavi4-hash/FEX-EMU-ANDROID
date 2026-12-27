@@ -2,6 +2,7 @@
 #include <array>
 #include <cstring>
 #include <limits>
+#include <utility>
 
 namespace X64Interpreter {
 namespace {
@@ -112,9 +113,9 @@ Result run(std::vector<std::uint8_t>& image,std::uint64_t imageBase,
             const std::uint64_t mask=w?~0ULL:0xffffffffULL;
             const std::uint64_t a=s.r[dst]&mask, c=s.r[src]&mask;
             if(b==0x89||b==0x8b)s.r[dst]=w?c:static_cast<std::uint32_t>(c);
-            else if(b==0x31||b==0x33){s.r[dst]=a^c;setZf(s,s.r[dst]);}
-            else if(b==0x01||b==0x03){s.r[dst]=a+c;setZf(s,s.r[dst]);}
-            else if(b==0x29||b==0x2b){s.r[dst]=a-c;setZf(s,s.r[dst]);}
+            else if(b==0x31||b==0x33){s.r[dst]=(a^c)&mask;setZf(s,s.r[dst]);}
+            else if(b==0x01||b==0x03){s.r[dst]=(a+c)&mask;setZf(s,s.r[dst]);}
+            else if(b==0x29||b==0x2b){s.r[dst]=(a-c)&mask;setZf(s,s.r[dst]);}
             else setZf(s,a-c);
             continue;
         }
