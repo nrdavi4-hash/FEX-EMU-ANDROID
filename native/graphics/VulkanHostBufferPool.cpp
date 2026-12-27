@@ -10,6 +10,7 @@
 #include <functional>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 #include <type_traits>
 
 namespace VulkanHostBufferPool {
