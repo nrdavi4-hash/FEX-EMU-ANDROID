@@ -8,7 +8,14 @@
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_davi_fexemu_MainActivity_nativeGetDiagnostics(JNIEnv* env, jclass) {
-    std::string status = "ABI: arm64-v8a\nFEXCore: " + FexManager::status() +
+#ifdef FEXCORE_RUNTIME_LINKED
+    const std::string wrapperStatus = "FEXCore C++ wrapper: compilado e linkado ao APK.";
+#else
+    const std::string wrapperStatus =
+        "FEXCore C++ wrapper: aguardando libFEXCore.so e headers gerados da mesma revisão.";
+#endif
+    std::string status = "ABI: arm64-v8a\n" + wrapperStatus +
+        "\nFEXCore: " + FexManager::status() +
         "\nBox64: " + Box64Manager::status() +
         "\nGPU: " + VulkanRenderer::diagnostics() + "\n" + OrbisRuntime::diagnostics();
     return env->NewStringUTF(status.c_str());
