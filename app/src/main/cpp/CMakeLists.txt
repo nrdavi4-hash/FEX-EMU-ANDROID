@@ -1,13 +1,9 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(fexemu LANGUAGES C CXX)
-
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
-
-# CMakeLists.txt lives at app/src/main/cpp; go up four levels to repo root.
 get_filename_component(FEXEMU_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
-
 set(FEXEMU_NATIVE_SOURCES
     "${FEXEMU_ROOT}/native/box64/Box64Manager.cpp"
     "${FEXEMU_ROOT}/native/cpu/CpuDispatcher.cpp"
@@ -15,10 +11,9 @@ set(FEXEMU_NATIVE_SOURCES
     "${FEXEMU_ROOT}/native/memory/MemoryManager.cpp"
     "${FEXEMU_ROOT}/native/graphics/VulkanRenderer.cpp"
     "${FEXEMU_ROOT}/native/fex/FexManager.cpp"
+    "${FEXEMU_ROOT}/native/orbis/OrbisRuntime.cpp"
 )
-
 add_library(fexemu SHARED native-lib.cpp ${FEXEMU_NATIVE_SOURCES})
-
 target_include_directories(fexemu PRIVATE
     "${FEXEMU_ROOT}/native/box64"
     "${FEXEMU_ROOT}/native/cpu"
@@ -26,8 +21,8 @@ target_include_directories(fexemu PRIVATE
     "${FEXEMU_ROOT}/native/memory"
     "${FEXEMU_ROOT}/native/graphics"
     "${FEXEMU_ROOT}/native/fex"
+    "${FEXEMU_ROOT}/native/orbis"
 )
-
 find_library(log-lib log REQUIRED)
 find_library(vulkan-lib vulkan REQUIRED)
 target_link_libraries(fexemu PRIVATE ${log-lib} ${vulkan-lib})
