@@ -13,10 +13,15 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository and pinned submodules
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
+
+      - name: Checkout pinned FEXCore source
+        run: |
+          git submodule update --init native/third_party/FEX
+          test "$(git -C native/third_party/FEX rev-parse HEAD)" = "7a1cbc1257ac92980b51d440840c9d8eaf8575c3"
 
       - name: Verify the pinned FEXCore public API used by Fex.cpp
         shell: bash
@@ -48,7 +53,7 @@ jobs:
           test -f native/fex/Fex.cpp
           test -f native/fex/FexGuestMemory.cpp
           test -f native/fex/FexThread.cpp
-          git submodule status
+          git -C native/third_party/FEX rev-parse HEAD
 
       - name: Report actual build boundary
         run: |
