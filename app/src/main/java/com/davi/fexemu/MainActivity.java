@@ -135,6 +135,13 @@ public final class MainActivity extends Activity {
                 });
             },"fexcore-context-init").start();
         });
+
+        Button termuxButton=button("Conectar ao Termux / Diagnóstico");
+        root.addView(termuxButton,top(10));
+        termuxButton.setOnClickListener(v->{
+            String result=TermuxBridge.runReadOnlyDiagnostics(this);
+            Toast.makeText(this,result,Toast.LENGTH_LONG).show();
+        });
     }
 
     @Override protected void onResume(){ super.onResume(); if(performanceHud!=null) performanceHud.start(); }
