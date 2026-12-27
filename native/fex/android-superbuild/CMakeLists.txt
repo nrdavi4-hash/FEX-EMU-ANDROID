@@ -102,6 +102,16 @@ foreach(FEX_TARGET FEXCore_Base FEXCore_object FEXCore_shared JemallocLibs)
     endif()
 endforeach()
 
+# FEXCore's ARM64 CRC32 helper uses ACLE intrinsics (__crc32{b,h,w,d}).
+# Enable the optional ARMv8 CRC extension for the core object sources that
+# include this helper. This is a compile-time target feature, not a libc++ flag.
+include(CheckCXXCompilerFlag)
+check_cxx_compiler_flag("-march=armv8-a+crc" FEX_HAS_ARM64_CRC_FLAG)
+if(NOT FEX_HAS_ARM64_CRC_FLAG)
+    message(FATAL_ERROR "The Android ARM64 compiler does not support -march=armv8-a+crc.")
+endif()
+target_compile_options(FEXCore_object PRIVATE -march=armv8-a+crc)
+
 # The upstream object target references these support libraries. Link them
 # explicitly into the shared object so it is self-contained at dlopen time.
 target_link_libraries(FEXCore_shared PRIVATE
