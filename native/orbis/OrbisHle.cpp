@@ -1,4 +1,5 @@
 #include "OrbisHle.h"
+#include <utility>
 
 namespace OrbisHle {
 std::uint64_t Registry::key(std::uint32_t module, std::uint32_t library, std::uint32_t nid) {
