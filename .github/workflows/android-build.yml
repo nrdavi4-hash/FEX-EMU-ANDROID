@@ -55,15 +55,15 @@ jobs:
           test -f native/third_party/FEX/External/fmt/CMakeLists.txt
           test -f native/third_party/FEX/External/xxhash/cmake_unofficial/CMakeLists.txt
 
-      - name: Apply Android Bionic allocator compatibility changes
+      - name: Apply Android Bionic allocator and directory syscall compatibility
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
 
-          path = Path("native/third_party/FEX/FEXCore/Source/Utils/AllocatorHooks.cpp")
-          source = path.read_text()
+          allocator = Path("native/third_party/FEX/FEXCore/Source/Utils/AllocatorHooks.cpp")
+          source = allocator.read_text()
 
           old_valloc = "  return ::valloc(size);"
           new_valloc = """#if defined(__ANDROID__)
@@ -93,18 +93,48 @@ jobs:
               raise SystemExit("Expected exactly one valloc call; refusing unsafe edit")
           if source.count(old_aligned) != 1:
               raise SystemExit("Expected exactly one aligned_alloc call; refusing unsafe edit")
-
           source = source.replace(old_valloc, new_valloc, 1)
           source = source.replace(old_aligned, new_aligned, 1)
-          path.write_text(source)
+          allocator.write_text(source)
 
-          check = path.read_text()
-          assert "defined(__ANDROID__)" in check
-          assert "return ::valloc(size);" in check
-          assert "return ::aligned_alloc(a, s);" in check
-          print("Android Bionic allocator compatibility applied and verified.")
+          file_utils = Path("native/third_party/FEX/FEXCore/Source/Utils/FileUtils.cpp")
+          source = file_utils.read_text()
+          old_includes = "#include <unistd.h>\n#else"
+          new_includes = """#include <unistd.h>
+          #if defined(__ANDROID__)
+          #include <sys/syscall.h>
+          #endif
+          #else"""
+          if source.count(old_includes) != 1:
+              raise SystemExit("Expected the POSIX include block exactly once; refusing unsafe edit")
+          source = source.replace(old_includes, new_includes, 1)
+
+          anchor = """#endif
+
+          namespace FEXCore::FileUtils {"""
+          replacement = """#endif
+
+          #if defined(__ANDROID__)
+          // Android Bionic exposes the getdents64 syscall through syscall(), not
+          // as a libc function declaration.
+          static inline ssize_t getdents64(int fd, void* buffer, size_t size) {
+            return static_cast<ssize_t>(::syscall(SYS_getdents64, fd, buffer, size));
+          }
+          #endif
+
+          namespace FEXCore::FileUtils {"""
+          if source.count(anchor) != 1:
+              raise SystemExit("Expected FileUtils platform boundary exactly once; refusing unsafe edit")
+          source = source.replace(anchor, replacement, 1)
+          file_utils.write_text(source)
+
+          assert "SYS_getdents64" in file_utils.read_text()
+          assert "return ::valloc(size);" in allocator.read_text()
+          assert "return ::aligned_alloc(a, s);" in allocator.read_text()
+          print("Android Bionic allocator and getdents64 compatibility changes applied.")
           PY
           git -C native/third_party/FEX diff --check
+          grep -q 'SYS_getdents64' native/third_party/FEX/FEXCore/Source/Utils/FileUtils.cpp
           grep -q 'defined(__ANDROID__)' native/third_party/FEX/FEXCore/Source/Utils/AllocatorHooks.cpp
 
       - name: Configure FEXCore for Android arm64-v8a
