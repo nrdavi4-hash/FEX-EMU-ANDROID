@@ -36,7 +36,7 @@ set(GIT_DESCRIBE_STRING "android-arm64")
 set(GIT_HASH "7a1cbc1257ac92980b51d440840c9d8eaf8575c3")
 set(GIT_HASH_ARRAY "0x7a, 0x1c, 0xbc, 0x12, 0x57, 0xac, 0x92, 0x98, 0x0b, 0x51, 0xd4, 0x40, 0x84, 0x0c, 0x9d, 0x8e, 0xaf, 0x85, 0x75, 0xc3")
 
-add_compile_definitions(ARCHITECTURE_arm64=1 _LARGEFILE64_SOURCE)
+add_compile_definitions(ARCHITECTURE_arm64=1 _LARGEFILE64_SOURCE FEX_DISABLE_TELEMETRY=1)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -91,6 +91,7 @@ target_link_libraries(FEXCore_shared PRIVATE
     FEXCore_Base
     Threads::Threads
     ${CMAKE_DL_LIBS})
+target_link_options(FEXCore_shared PRIVATE "LINKER:--no-undefined")
 
 set_target_properties(FEXCore_shared PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/artifacts"
