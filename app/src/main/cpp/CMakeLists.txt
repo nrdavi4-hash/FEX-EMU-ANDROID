@@ -36,4 +36,5 @@ target_include_directories(fexemu PRIVATE
 )
 find_library(log-lib log REQUIRED)
 find_library(vulkan-lib vulkan REQUIRED)
-target_link_libraries(fexemu PRIVATE ${log-lib} ${vulkan-lib})
+find_library(dl-lib dl REQUIRED)
+target_link_libraries(fexemu PRIVATE ${log-lib} ${vulkan-lib} ${dl-lib})
