@@ -142,10 +142,10 @@ public final class MainActivity extends Activity {
         String detail;
         if (lower.endsWith(".pkg")) {
             type = "Pacote PKG";
-            detail = "Arquivo identificado. A leitura da estrutura interna, instalação e execução Orbis ainda não foram implementadas.";
+            detail = "Leitor de cabeçalho e metadados públicos disponível. O conteúdo PFS principal não é extraído nem executado.";
         } else if (lower.endsWith("boot.bin")) {
             type = "boot.bin";
-            detail = "Arquivo identificado pelo nome. Não existe ainda um formato de boot.bin definido neste projeto; não será executado.";
+            detail = "Será verificado como ELF64 x86-64, se aplicável. A validação não inicia o jogo.";
         } else {
             type = "Arquivo não reconhecido";
             detail = "Esperado um arquivo .pkg ou boot.bin.";
