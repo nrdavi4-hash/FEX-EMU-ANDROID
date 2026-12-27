@@ -8,7 +8,8 @@
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_davi_fexemu_MainActivity_nativeGetDiagnostics(JNIEnv* env, jclass) {
-    std::string status = "ABI: arm64-v8a\nBox64: " + Box64Manager::status() +
+    std::string status = "ABI: arm64-v8a\nFEXCore: " + FexManager::status() +
+        "\nBox64: " + Box64Manager::status() +
         "\nGPU: " + VulkanRenderer::diagnostics() + "\n" + OrbisRuntime::diagnostics();
     return env->NewStringUTF(status.c_str());
 }
