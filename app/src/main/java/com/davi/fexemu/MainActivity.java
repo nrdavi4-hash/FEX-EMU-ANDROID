@@ -31,7 +31,9 @@ public final class MainActivity extends Activity {
     private static final int ACCENT=Color.rgb(104,132,255);
     private final ArrayList<Game> games=new ArrayList<>();
     private LinearLayout root, gameRow;
-    private TextView selectedInfo, runtimeInfo, orbisInfo, performanceInfo;\n    private PerformanceHud performanceHud;\n    private boolean performanceHudVisible=true;
+    private TextView selectedInfo, runtimeInfo, orbisInfo, performanceInfo;
+    private PerformanceHud performanceHud;
+    private boolean performanceHudVisible=true;
     private String coverTargetId="";
     private Uri pendingPkgExportUri;
 
@@ -74,6 +76,22 @@ public final class MainActivity extends Activity {
         hero.addView(text("ORBIS  •  PS4",21,TEXT,true),top(6));
         orbisInfo=text(safeOrbisStatus(),12,MUTED,false); hero.addView(orbisInfo,top(7));
 
+        LinearLayout hud=panel(); root.addView(hud,top(14));
+        LinearLayout hudHeader=new LinearLayout(this); hudHeader.setOrientation(LinearLayout.HORIZONTAL);
+        hudHeader.setGravity(Gravity.CENTER_VERTICAL);
+        TextView hudTitle=text("HUD DE DESEMPENHO",11,MUTED,true);
+        hudHeader.addView(hudTitle,new LinearLayout.LayoutParams(0,-2,1));
+        Button hudToggle=smallButton("Ocultar"); hudHeader.addView(hudToggle);
+        hud.addView(hudHeader);
+        performanceInfo=text("Iniciando métricas…",12,TEXT,false);
+        performanceInfo.setPadding(0,dp(9),0,0); hud.addView(performanceInfo);
+        performanceHud=new PerformanceHud(performanceInfo);
+        hudToggle.setOnClickListener(v->{
+            performanceHudVisible=!performanceHudVisible;
+            performanceInfo.setVisibility(performanceHudVisible?View.VISIBLE:View.GONE);
+            hudToggle.setText(performanceHudVisible?"Ocultar":"Mostrar");
+        });
+
         root.addView(text("SUA BIBLIOTECA",12,MUTED,true),top(24));
         HorizontalScrollView horizontal=new HorizontalScrollView(this);
         horizontal.setHorizontalScrollBarEnabled(false);
@@ -97,7 +115,10 @@ public final class MainActivity extends Activity {
         runtimeInfo=text(safeDiagnostics(),12,TEXT,false); status.addView(runtimeInfo);
     }
 
-    @Override protected void onResume(){ super.onResume(); if(performanceHud!=null) performanceHud.start(); }\n    @Override protected void onPause(){ if(performanceHud!=null) performanceHud.stop(); super.onPause(); }\n\n    private void openPicker(int request,String mime){
+    @Override protected void onResume(){ super.onResume(); if(performanceHud!=null) performanceHud.start(); }
+    @Override protected void onPause(){ if(performanceHud!=null) performanceHud.stop(); super.onPause(); }
+
+    private void openPicker(int request,String mime){
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType(request==PICK_COVER?"image/*":mime);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
