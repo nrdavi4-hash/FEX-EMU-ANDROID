@@ -42,6 +42,7 @@ public final class MainActivity extends Activity {
 
     static { try { System.loadLibrary("fexemu"); } catch(Throwable ignored){} }
     private static native String nativeGetDiagnostics();
+    private static native String nativeInitializeFexContext();
     private static native String nativeGetOrbisStatus();
     private static native String nativeInspectOrbisFd(int fd);
     private static native String nativeLaunchGameFd(int fd);
@@ -116,6 +117,24 @@ public final class MainActivity extends Activity {
         root.addView(text("STATUS DO SISTEMA",12,MUTED,true),top(22));
         LinearLayout status=panel(); root.addView(status,top(9));
         runtimeInfo=text(safeDiagnostics(),12,TEXT,false); status.addView(runtimeInfo);
+        Button fexInitButton=button("Inicializar contexto FEXCore (teste)");
+        root.addView(fexInitButton,top(10));
+        fexInitButton.setOnClickListener(v->{
+            fexInitButton.setEnabled(false);
+            fexInitButton.setText("Inicializando contexto...");
+            new Thread(()->{
+                String result;
+                try{result=nativeInitializeFexContext();}
+                catch(Throwable error){result="Falha ao chamar FEXCore: "+error.getMessage();}
+                final String message=result;
+                runOnUiThread(()->{
+                    fexInitButton.setEnabled(true);
+                    fexInitButton.setText("Inicializar contexto FEXCore (teste)");
+                    runtimeInfo.setText(safeDiagnostics());
+                    Toast.makeText(this,message,Toast.LENGTH_LONG).show();
+                });
+            },"fexcore-context-init").start();
+        });
     }
 
     @Override protected void onResume(){ super.onResume(); if(performanceHud!=null) performanceHud.start(); }
