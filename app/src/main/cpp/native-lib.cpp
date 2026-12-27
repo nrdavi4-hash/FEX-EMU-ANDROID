@@ -2,10 +2,26 @@
 #include <string>
 #include "Box64Manager.h"
 #include "VulkanRenderer.h"
-extern "C" JNIEXPORT jstring JNICALL Java_com_davi_fexemu_MainActivity_nativeGetDiagnostics(JNIEnv* e,jclass) {
- std::string s="ABI: arm64-v8a\nBox64: "+Box64Manager::status()+"\nGPU: "+VulkanRenderer::diagnostics();
- return e->NewStringUTF(s.c_str());
+#include "OrbisRuntime.h"
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_davi_fexemu_MainActivity_nativeGetDiagnostics(JNIEnv* env, jclass) {
+    std::string status = "ABI: arm64-v8a\nBox64: " + Box64Manager::status() +
+        "\nGPU: " + VulkanRenderer::diagnostics() + "\n" + OrbisRuntime::diagnostics();
+    return env->NewStringUTF(status.c_str());
 }
-extern "C" JNIEXPORT jstring JNICALL Java_com_davi_fexemu_Box64Bridge_getRuntimeStatus(JNIEnv* e,jclass) {
- return e->NewStringUTF(Box64Manager::status().c_str());
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_davi_fexemu_MainActivity_nativeGetOrbisStatus(JNIEnv* env, jclass) {
+    const std::string status = OrbisRuntime::diagnostics();
+    return env->NewStringUTF(status.c_str());
+}
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_davi_fexemu_MainActivity_nativeInspectOrbisFd(JNIEnv* env, jclass, jint fd) {
+    const std::string result = OrbisRuntime::inspectExecutableFd(static_cast<int>(fd));
+    return env->NewStringUTF(result.c_str());
+}
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_davi_fexemu_Box64Bridge_getRuntimeStatus(JNIEnv* env, jclass) {
+    const std::string status = Box64Manager::status();
+    return env->NewStringUTF(status.c_str());
 }
