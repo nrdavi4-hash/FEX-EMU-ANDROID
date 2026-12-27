@@ -214,7 +214,7 @@ bool inspectPlainElf64(int fd, ModuleInfo& output, std::string& error,
             return false;
         }
         const auto binding = ELF64_ST_BIND(symbol.st_info);
-        const auto visibility = ELF64_ST_VISIBILITY(symbol.st_other);
+        const auto visibility = (symbol.st_other & 0x3);
         if ((binding != STB_GLOBAL && binding != STB_WEAK) ||
             (visibility != STV_DEFAULT && visibility != STV_PROTECTED)) continue;
         if (symbol.st_shndx == SHN_UNDEF) output.undefinedSymbols.push_back(name);
