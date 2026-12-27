@@ -4,6 +4,7 @@
 #include "Box64Manager.h"
 #include "FexManager.h"
 #include "VulkanRenderer.h"
+#include "OrbisProcessManager.h"
 #include <array>
 #include <cerrno>
 #include <cstdint>
@@ -68,15 +69,19 @@ std::string prepareFileDescriptor(int fd) {
         out << "O loader atual aceita somente ELF64 x86-64 simples ET_EXEC/ET_DYN.\n";
         return out.str();
     }
-    out << "PREPARAÇÃO ELF CONCLUÍDA\n";
+    out << "ELF CARREGADO PARA PROCESSO DE TESTE\n";
     out << "Base convidada: 0x" << std::hex << image.guestBase << "\n";
     out << "Entry point: 0x" << image.entryPoint << std::dec << "\n";
     out << "Segmentos PT_LOAD: " << image.loadSegments << "\n";
     out << "Relocations RELATIVE aplicadas: " << image.appliedRelocations << "\n";
-    out << "Imagem preparada em memória: " << image.memory.size() << " bytes.\n";
-    out << "NÃO EXECUTADO: faltam CPU guest x86-64/JIT, contexto de processo, "
-           "syscalls e bibliotecas Orbis, sincronização e backend GPU PS4. "
-           "O buffer temporário será liberado ao terminar esta análise.\n";
+    const auto process = OrbisProcessManager::runPlainElf(std::move(image), 100000);
+    out << "Processo convidado: " << process.processId << " | estado: " << process.state << "\n";
+    out << "Instruções executadas: " << process.instructions << "\n";
+    out << "RIP final: 0x" << std::hex << process.finalRip << std::dec << "\n";
+    out << "Resultado: " << process.detail << "\n";
+    out << OrbisProcessManager::diagnostics() << "\n";
+    out << "LIMITAÇÃO: interpretador experimental de instruções básicas; não executa jogos PS4, "
+           "não implementa syscalls Orbis nem SIMD/JIT.\n";
     return out.str();
 }
 }

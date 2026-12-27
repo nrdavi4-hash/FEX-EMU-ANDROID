@@ -7,11 +7,13 @@ get_filename_component(FEXEMU_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABS
 set(FEXEMU_NATIVE_SOURCES
     "${FEXEMU_ROOT}/native/box64/Box64Manager.cpp"
     "${FEXEMU_ROOT}/native/cpu/CpuDispatcher.cpp"
+    "${FEXEMU_ROOT}/native/cpu/X64Interpreter.cpp"
     "${FEXEMU_ROOT}/native/system/LinuxSyscalls.cpp"
     "${FEXEMU_ROOT}/native/memory/MemoryManager.cpp"
     "${FEXEMU_ROOT}/native/graphics/VulkanRenderer.cpp"
     "${FEXEMU_ROOT}/native/fex/FexManager.cpp"
     "${FEXEMU_ROOT}/native/orbis/OrbisRuntime.cpp"
+    "${FEXEMU_ROOT}/native/orbis/OrbisProcessManager.cpp"
     "${FEXEMU_ROOT}/native/orbis/OrbisElfLoader.cpp"
     "${FEXEMU_ROOT}/native/orbis/OrbisModuleLinker.cpp"
     "${FEXEMU_ROOT}/native/orbis/OrbisElfRelocator.cpp"
