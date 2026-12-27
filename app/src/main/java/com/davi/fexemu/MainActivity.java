@@ -160,7 +160,28 @@ public final class MainActivity extends Activity {
         card.addView(text(type + " • " + formatSize(size), 12, ACCENT, true), top(6));
         card.addView(text(detail, 12, MUTED, false), top(7));
         if (lower.endsWith(".pkg")) inspectPkgAsync(uri, card);
+        else if (lower.endsWith(".bin")) inspectBootAsync(uri, card);
         Toast.makeText(this, "Arquivo selecionado: " + name, Toast.LENGTH_SHORT).show();
+    }
+
+    private void inspectBootAsync(Uri uri, LinearLayout card) {
+        TextView progress = text("Verificando estrutura ELF…", 12, ACCENT, false);
+        card.addView(progress, top(8));
+        Thread worker = new Thread(() -> {
+            try {
+                OrbisElfInspector.Result result = OrbisElfInspector.inspect(getContentResolver(), uri);
+                runOnUiThread(() -> progress.setText(result.format + " • " + result.architecture
+                        + "\\nTipo: " + result.type
+                        + "\\nEntry point: 0x" + Long.toHexString(result.entryPoint)
+                        + "\\nProgram headers: " + result.programHeaders
+                        + " • Segmentos carregáveis: " + result.loadSegments
+                        + "\\n" + result.message));
+            } catch (Exception e) {
+                runOnUiThread(() -> progress.setText("Arquivo não validado como ELF PS4: " + e.getMessage()
+                        + "\\nboot.bin ainda não possui um formato de inicialização definido neste projeto."));
+            }
+        }, "orbis-elf-inspector");
+        worker.start();
     }
 
     private void inspectPkgAsync(Uri uri, LinearLayout card) {
