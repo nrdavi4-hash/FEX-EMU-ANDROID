@@ -1,0 +1,37 @@
+diff --git a/FEXCore/Source/Utils/AllocatorHooks.cpp b/FEXCore/Source/Utils/AllocatorHooks.cpp
+index 0000000..0000000 100644
+--- a/FEXCore/Source/Utils/AllocatorHooks.cpp
++++ b/FEXCore/Source/Utils/AllocatorHooks.cpp
+@@ -231,7 +231,15 @@ void* memalign(size_t align, size_t s) {
+ }
+ void* valloc(size_t size) {
++#if defined(__ANDROID__)
++  void* ptr = nullptr;
++  const long page_size = ::sysconf(_SC_PAGESIZE);
++  if (page_size <= 0 ||
++      ::posix_memalign(&ptr, static_cast<size_t>(page_size), size) != 0) {
++    return nullptr;
++  }
++  return ptr;
++#else
+   return ::valloc(size);
++#endif
+ }
+ int posix_memalign(void** r, size_t a, size_t s) {
+   return ::posix_memalign(r, a, s);
+@@ -245,7 +253,15 @@ size_t malloc_usable_size(void* ptr) {
+   return ::malloc_usable_size(ptr);
+ }
+ void* aligned_alloc(size_t a, size_t s) {
++#if defined(__ANDROID__)
++  if (a < sizeof(void*) || (a & (a - 1)) != 0 || s % a != 0) {
++    return nullptr;
++  }
++  void* ptr = nullptr;
++  return ::posix_memalign(&ptr, a, s) == 0 ? ptr : nullptr;
++#else
+   return ::aligned_alloc(a, s);
++#endif
+ }
+ void aligned_free(void* ptr) {
+   return ::free(ptr);
