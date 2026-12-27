@@ -12,27 +12,21 @@ on:
 jobs:
   build-arm64-runtime:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Checkout with pinned submodules
         uses: actions/checkout@v4
         with:
           submodules: recursive
-      - name: Install build dependencies
+      - name: Install host bootstrap tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build gcc g++ git debootstrap
-      - name: Build Box64 for Linux ARM64
-        run: |
-          cmake -S native/third_party/box64 -B build-box64 -G Ninja \
-            -DARM64=ON -DARM_DYNAREC=ON -DBOX32=ON -DBAD_SIGNAL=ON \
-            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local
-          cmake --build build-box64 --parallel 2
+          sudo apt-get install -y debootstrap
       - name: Prepare Debian ARM64 rootfs
-        run: |
-          sudo bash scripts/prepare-rootfs.sh
-          sudo DESTDIR="$GITHUB_WORKSPACE/out/rootfs-arm64" cmake --install build-box64
-      - name: Verify Box64 installation
+        run: sudo bash scripts/prepare-rootfs.sh
+      - name: Build Box64 inside Debian rootfs
+        run: sudo bash scripts/build-box64-in-rootfs.sh
+      - name: Verify runtime
         run: |
           test -x out/rootfs-arm64/usr/local/bin/box64
           file out/rootfs-arm64/usr/local/bin/box64
