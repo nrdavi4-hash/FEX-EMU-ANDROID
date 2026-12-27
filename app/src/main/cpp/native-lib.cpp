@@ -4,6 +4,7 @@
 #include "VulkanRenderer.h"
 #include "OrbisRuntime.h"
 #include "GameLauncher.h"
+#include "FexManager.h"
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_davi_fexemu_MainActivity_nativeGetDiagnostics(JNIEnv* env, jclass) {
