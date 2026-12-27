@@ -182,9 +182,14 @@ jobs:
           LLVM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
           LIB="build/fexcore-android/artifacts/libFEXCore.so"
           test -s "$LIB"
-          "$LLVM/llvm-readelf" -h "$LIB" | grep -q "Machine:.*AArch64"
-          "$LLVM/llvm-nm" -D --defined-only "$LIB" | grep -q "CreateNewContext"
-          if "$LLVM/llvm-readelf" -d "$LIB" | grep -q "GLIBC"; then
+          # Capture tool output before searching it. This avoids pipefail/SIGPIPE
+          # false negatives when grep exits as soon as it finds a match.
+          "$LLVM/llvm-readelf" -h "$LIB" > build/fexcore-android/elf-header.txt
+          grep -q "Machine:.*AArch64" build/fexcore-android/elf-header.txt
+          "$LLVM/llvm-nm" -D --defined-only "$LIB" > build/fexcore-android/exports.txt
+          grep -q "CreateNewContext" build/fexcore-android/exports.txt
+          "$LLVM/llvm-readelf" -d "$LIB" > build/fexcore-android/dynamic-section.txt
+          if grep -q "GLIBC" build/fexcore-android/dynamic-section.txt; then
             echo "Unexpected glibc dependency in Android FEXCore library."
             exit 1
           fi
@@ -195,7 +200,7 @@ jobs:
           test -s build/fexcore-android/include/FEXCore/Config/ConfigOptions.inl
           test -s build/fexcore-android/generated/git_version.h
           echo "Packaged FEXCore:"
-          ls -lh app/src/main/jniLibs/arm64-v8a/libFEXCore.so
+          stat -c "Packaged FEXCore: %n (%s bytes)" app/src/main/jniLibs/arm64-v8a/libFEXCore.so
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4

@@ -8,6 +8,13 @@ on:
       - 'scripts/**'
       - '.github/workflows/box64-runtime.yml'
       - 'docs/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'native/third_party/box64/**'
+      - 'scripts/**'
+      - '.github/workflows/box64-runtime.yml'
+      - 'docs/**'
 
 jobs:
   build-arm64-runtime:

@@ -21,7 +21,7 @@ sudo debootstrap --arch=arm64 --variant=minbase "$SUITE" "$ROOTFS" "$MIRROR"
 sudo chroot "$ROOTFS" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get update
 sudo chroot "$ROOTFS" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
   ca-certificates locales bash coreutils file xz-utils \
-  libstdc++6 libgcc-s1 libc6 libm6 libz1 libvulkan1 \
+  libstdc++6 libgcc-s1 libc6 libz1 libvulkan1 \
   libgl1 libegl1 libx11-6 libxext6 libxrender1 libxfixes3 \
   libxcursor1 libxi6 libxrandr2 libxinerama1 libxkbcommon0 \
   libasound2 libpulse0 libsdl2-2.0-0
