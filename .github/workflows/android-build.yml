@@ -210,14 +210,19 @@ jobs:
       - name: Build APK with the real FEXCore shared library
         run: gradle --no-daemon :app:assembleDebug
 
-      - name: Verify APK contains libFEXCore.so
+      - name: Verify APK contains the app and native runtime libraries
         shell: bash
         run: |
           set -euo pipefail
           APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK"
-          unzip -l "$APK" | grep -q "lib/arm64-v8a/libFEXCore.so"
-          echo "APK contains lib/arm64-v8a/libFEXCore.so"
+          CONTENTS="$(unzip -l "$APK")"
+          grep -q "lib/arm64-v8a/libfexemu.so" <<< "$CONTENTS"
+          grep -q "lib/arm64-v8a/libFEXCore.so" <<< "$CONTENTS"
+          grep -q "classes.dex" <<< "$CONTENTS"
+          grep -q "resources.arsc" <<< "$CONTENTS"
+          echo "APK contains the Android app, JNI native engine, and FEXCore ARM64 library."
+          stat -c "APK: %n (%s bytes)" "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
