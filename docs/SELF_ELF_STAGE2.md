@@ -15,3 +15,6 @@ O classificador SELF apenas identifica contêineres prováveis. Não remove prot
 3. Tradutor x86-64→ARM64.
 4. Serviços HLE Orbis e sincronização.
 5. Backend gráfico compatível e testes no dispositivo.
+
+
+Status: atualização publicada na main; o APK precisa passar pelo workflow Android para validar a compilação.
